@@ -13,7 +13,7 @@ try{
    results.push({plan:plan.index,...b.group.userData.wear,finite,clipped,unclipped,keys:[...b.keys].sort()});b.dispose();
   }return results;
  });
- for(const r of matrix){assert.ok(r.finite&&r.clipped&&r.unclipped,JSON.stringify(r));assert.equal(r.boarded,r.grade==='D'?2:0);assert.equal(r.missing,['C','D'].includes(r.grade)?1:0);assert.equal(r.wallCracks,r.grade==='A+'?0:r.grade==='A'?1:2);assert.equal(r.looseTiles,['B','C','D'].includes(r.grade)?1:0);assert.equal(r.missingTiles,r.grade==='D'?4:r.grade==='C'?1:0);if(r.grade==='D'){assert.ok(r.chippedCorner);assert.ok(r.cracked>r.panes/2);}}
+ for(const r of matrix){assert.ok(r.finite&&r.clipped&&r.unclipped,JSON.stringify(r));assert.equal(r.boarded,r.grade==='D'?5:0);assert.equal(r.missing,['C','D'].includes(r.grade)?1:0);assert.equal(r.wallCracks,['A+','A'].includes(r.grade)?0:2);assert.equal(r.looseTiles,['B','C','D'].includes(r.grade)?1:0);assert.equal(r.missingTiles,r.grade==='D'?7:r.grade==='C'?3:0);if(r.grade==='D'){assert.ok(r.chippedCorner);assert.ok(r.cracked>r.panes/2);}}
  for(const grade of ['A+','B','D']){
   await page.goto('http://127.0.0.1:4195/tests/wear/gallery.html?grade='+encodeURIComponent(grade)+'&noGarden&progress=.62');await page.waitForFunction(()=>window.galleryReady);
   // Start partially revealed; the production reveal is intentionally forward-only.

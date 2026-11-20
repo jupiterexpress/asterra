@@ -1,3 +1,4 @@
+import {REVEAL,GRADE_LINES,GRADE_ORDER} from './wear-config.js';
 import {Store} from '../shared/store.js';
 import * as THREE from 'three';
 import { CFG } from './config.js';
@@ -127,45 +128,52 @@ export const Contract = {
     const grade = density >= .95 ? 'A+' : density >= .85 ? 'A' : density >= .75 ? 'B' : density >= .65 ? 'C' : 'D';
     const R = CFG.reward, bonus = R.contractBonus[this.index] ?? 1;
     const reward = complete ? Math.round(this.plan.cells.length * (R.perCell[grade] ?? 0) * bonus) : 0;
-    this.result = { complete, density, grade, reward, cells, why: this.why || why };
+    const rebuild=!!Store.data.activeRun?.rebuild,old=Store.data.completed[this.index];
+    const payout=rebuild?(GRADE_ORDER.indexOf(grade)>GRADE_ORDER.indexOf(old.grade)?Math.max(0,reward-(old.reward||0)):0):reward;
+    this.result = { complete, density, grade, reward, payout, rebuild, oldGrade:old?.grade, cells, why: this.why || why };
     if(complete)Store.queueResult(this.index,this.result);
     this.why = '';
     Analytics.track(complete ? 'contract_completed' : 'contract_failed', { contract: this.index + 1, grade: this.result.grade, reward: this.result.reward, density_pct: Math.round(density * 100), why: this.result.why || 'filled' });
     $('controls').hidden = true; $('finishBuild').hidden = true; guide.visible = false;
     if (!complete) { this.showResults(); return; }
-    this.building = makeBuilding(cells, this.plan, {grade}); scene.add(this.building.group);
-    this.revealTime = 0; S.phase = 'finishing'; document.body.classList.add('building-reveal');
+    this.building = makeBuilding(cells, this.plan, {grade,animated:!reducedMotion()}); scene.add(this.building.group);
+    this.revealTime = 0;this.verdictPlayed=false; S.phase = 'finishing'; document.body.classList.add('building-reveal');
     $('buildReveal').hidden = false; $('buildReveal').textContent = 'A NEW LIGHT IN ASTERRA';
-    AudioFX.power(); this.building.reveal(0);
+    AudioFX.power(); this.building.reveal(0);this.building.verdict(0);if(reducedMotion()){this.building.reveal(1);this.building.verdict(1);S.pieces.forEach(p=>p.root.visible=false);this.showResults();}
   },
   tick(dt) {
     if (S.phase !== 'finishing' || !this.building) return;
     this.revealTime += dt;
-    const duration = reducedMotion() ? .25 : 2.8, t = Math.min(1, this.revealTime/duration);
+    const duration = REVEAL.transform, t = Math.min(1, this.revealTime/duration);
     this.building.reveal(t);
     const height = -.2+t*(this.building.maxY+.8), position = new THREE.Vector3();
     for (const p of S.pieces) for (const m of p.meshes) { m.getWorldPosition(position); m.visible = position.y+.5 > height; }
     if (t >= 1) {
       S.pieces.forEach(p => { p.root.visible = false; });
-      if (this.revealTime >= duration+.65) this.showResults();
+      const verdict=Math.max(0,Math.min(1,(this.revealTime-duration-REVEAL.hold)/REVEAL.verdict));
+      if(verdict>0&&!this.verdictPlayed){this.verdictPlayed=true;AudioFX.verdict(this.result.grade);}
+      this.building.verdict(verdict);
+      if(['A+','A'].includes(this.result.grade))$('buildReveal').style.textShadow=`0 0 ${20*Math.sin(verdict*Math.PI)}px #ffe0a2`;
+      if (this.revealTime >= duration+REVEAL.hold+REVEAL.verdict) this.showResults();
     }
   },
   showResults() {
     const r = this.result; if (!r) return;
-    S.phase = 'over';
+    S.phase = 'over';if(r.complete&&this.building){this.building.reveal(1);this.building.verdict(1);}
     if (r.complete && !this.paid) {
       this.paid = true;
-      Store.complete(this.index,r);
+      Store.complete(this.index,r);if(r.rebuild)Analytics.track('building_rebuilt',{contract:this.index+1,old_grade:r.oldGrade,new_grade:Store.data.completed[this.index].grade});
       this.api.coins?.();
     }
     $('buildReveal').hidden = true; $('end').hidden = false;
     document.body.classList.remove('building-reveal'); document.body.classList.add('contract-results');
     $('endTitle').textContent = r.complete ? this.plan.name : 'LET’S TRY THAT AGAIN';
     $('endSub').textContent = r.complete ? r.why === 'blocked' ? 'No tile can fit the last gaps, so the building is finished. Drag to admire it.' : 'A place for Asterra to call home. Drag to admire your building.' : `${r.why === 'strikes' ? 'Three missed placements.' : r.why === 'blocked' ? 'No tile can reach the last gaps.' : 'All tiles used.'} Fill the blueprint to finish this contract.`;
-    const run = this.run, total = run.quick + run.penalty + (r.complete ? r.reward : 0), sg = n => (n > 0 ? '+ ' : n < 0 ? '\u2212 ' : '') + Math.abs(n).toLocaleString() + ' ◈';
-    r.breakdown = { quick: run.quick, density: r.complete ? r.reward : 0, penalty: run.penalty, total };
-    const breakdown = `<dl class="earn-breakdown"><div><dt>Quick placements</dt><dd class="gain">${sg(run.quick)}</dd></div><div><dt>Density reward${r.complete ? ` · grade ${r.grade}` : ''}</dt><dd class="gain">${sg(r.complete ? r.reward : 0)}</dd></div><div><dt>Penalties</dt><dd class="${run.penalty ? 'loss' : ''}">${sg(run.penalty)}</dd></div><div class="total"><dt>Total earned</dt><dd>${sg(total)}</dd></div></dl>`;
-    $('endGrid').innerHTML = r.complete ? `<div class="density-grade"><span>DENSITY GRADE</span><b>${r.grade}</b></div><div class="coin-reward"><span>DENSITY REWARD</span><b>+ ${r.reward.toLocaleString()} <small>◈</small></b></div>${breakdown}` : `<div><span>BLUEPRINT FILLED</span><b>${Math.round(this.filled()/this.plan.cells.length*100)}%</b></div><div><span>YOUR TARGET</span><b>${Math.round(this.plan.goal*100)}%</b></div>${breakdown}`;
+    if(r.complete&&r.rebuild)$('endSub').textContent=(r.payout>0?`Improved from ${r.oldGrade} to ${r.grade}. Only the reward difference is paid.`:`Your grade ${Store.data.completed[this.index].grade} building is kept. No additional reward this time.`);
+    const run = this.run, total = run.quick + run.penalty + (r.complete ? (r.payout??r.reward) : 0), sg = n => (n > 0 ? '+ ' : n < 0 ? '\u2212 ' : '') + Math.abs(n).toLocaleString() + ' ◈';
+    r.breakdown = { quick: run.quick, density: r.complete ? (r.payout??r.reward) : 0, penalty: run.penalty, total };
+    const breakdown = `<dl class="earn-breakdown"><div><dt>Quick placements</dt><dd class="gain">${sg(run.quick)}</dd></div><div><dt>Density reward${r.complete ? ` · grade ${r.grade}` : ''}</dt><dd class="gain">${sg(r.complete ? (r.payout??r.reward) : 0)}</dd></div><div><dt>Penalties</dt><dd class="${run.penalty ? 'loss' : ''}">${sg(run.penalty)}</dd></div><div class="total"><dt>Total earned</dt><dd>${sg(total)}</dd></div></dl>`;
+    $('endGrid').innerHTML = r.complete ? `<div class="density-grade"><span>DENSITY GRADE</span><b>${r.grade}</b><p class="grade-line">${GRADE_LINES[r.grade]}</p></div><div class="coin-reward"><span>DENSITY REWARD</span><b>+ ${(r.payout??r.reward).toLocaleString()} <small>◈</small></b></div>${breakdown}` : `<div><span>BLUEPRINT FILLED</span><b>${Math.round(this.filled()/this.plan.cells.length*100)}%</b></div><div><span>YOUR TARGET</span><b>${Math.round(this.plan.goal*100)}%</b></div>${breakdown}`;
     $('nextContract').hidden = !r.complete; $('nextContract').textContent = 'CONTINUE →';
     $('endHome').hidden = r.complete;
     $('againBtn').hidden=r.complete; $('againBtn').textContent='TRY AGAIN'; this.update();

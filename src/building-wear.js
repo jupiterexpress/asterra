@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {BufferGeometryUtils} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import {wearForGrade} from './wear-config.js';
+import {wearForGrade,WEAR_ART,VERDICT_ART} from './wear-config.js';
 // All artistic dimensions, counts, colors and thresholds in this module are PLACEHOLDER.
 // Geometry/topology constants (triangles, coordinates, normalization) are not gameplay rules.
 const color=c=>new THREE.Color(c).convertSRGBToLinear();
@@ -70,10 +70,10 @@ export function prepareWorkshop(house){
 }
 function wallTexture(wear,anchor){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const c=canvas.getContext('2d');
- const x=Math.min(.88,(anchor?.x??.59)+.07),top=wear>=.85?.96:wear>=.6?(anchor?.y??.69):.53,bottom=wear>=.85?.04:wear>=.6?.13:.36;
- if(wear>=.6){for(const [cx,cy,r] of [[x,anchor?.y??.69,.2],[.2,.75,.12]]){const g=c.createRadialGradient(cx*512,(1-cy)*512,0,cx*512,(1-cy)*512,r*512);g.addColorStop(0,'rgba(43,37,30,.55)');g.addColorStop(1,'rgba(43,37,30,0)');c.fillStyle=g;c.fillRect(0,0,512,512);}}
- c.strokeStyle='rgba(48,42,33,.8)';c.lineWidth=wear>=.85?2.8:wear>=.6?2:1.2;c.lineJoin='round';c.beginPath();
- const points=[];for(let i=0;i<=9;i++){const px=x+[0,.015,-.012,.025,.005,.04,.02,.035,.01,.025][i],py=top-(top-bottom)*i/9;points.push([px*512,(1-py)*512]);i?c.lineTo(...points[i]):c.moveTo(...points[i]);}c.stroke();
+ const x=Math.max(.27,Math.min(.73,(anchor?.x??.59)+.07)),top=wear>=.85?.96:wear>=.6?(anchor?.y??.72):.70,bottom=wear>=.85?.04:wear>=.6?.13:.33;
+ if(wear>=.6){for(const [cx,cy,r] of [[x,.53,.32],[.28,.55,.21]]){const g=c.createRadialGradient(cx*512,(1-cy)*512,0,cx*512,(1-cy)*512,r*512);g.addColorStop(0,`rgba(43,37,30,${WEAR_ART.sootOpacity})`);g.addColorStop(1,'rgba(43,37,30,0)');c.fillStyle=g;c.fillRect(0,0,512,512);}}
+ c.strokeStyle='rgba(34,31,28,.98)';c.lineWidth=WEAR_ART.wallWidth[wear>=.85?'D':wear>=.6?'C':'B'];c.lineJoin='round';c.beginPath();
+ const points=[];for(let i=0;i<=9;i++){const px=x+[0,.024,-.026,.038,.005,.07,.028,.07,.018,.045][i],py=top-(top-bottom)*i/9;points.push([px*512,(1-py)*512]);i?c.lineTo(...points[i]):c.moveTo(...points[i]);}c.stroke();
  for(const i of [3,6]){c.beginPath();c.moveTo(...points[i]);c.lineTo(points[i][0]-17,points[i][1]+10);c.lineTo(points[i][0]-27,points[i][1]+24);c.stroke();}
  const texture=new THREE.CanvasTexture(canvas);texture.userData={wearTexture:true};return texture;
 }
@@ -100,10 +100,22 @@ function applyRoof(house,wear,stats){
  const tiles=[];
  for(const source of sources){for(const g of splitComponents(source.geometry)){const c=g.boundingBox.getCenter(new THREE.Vector3()),world=c.clone().applyMatrix4(source.matrixWorld);tiles.push({g,c,world,source});}}
  // Choose genuine disconnected tiles, not arbitrary triangles cut out of the roof.
- tiles.sort((a,b)=>(b.world.x+b.world.z*.3)-(a.world.x+a.world.z*.3));
- const remove=wear>=.85?4:wear>=.6?1:0,kept=new Map();
+ // Start midway down the visible roof slope. Removing the furthest eave
+ // pieces alone looks like a slight change in the silhouette from the city.
+ const roofBounds=new THREE.Box3().setFromPoints(tiles.map(tile=>tile.world));
+ const span=roofBounds.getSize(new THREE.Vector3()),gap=WEAR_ART.roofGap;
+ const nearGap=({world})=>Math.hypot((world.x-roofBounds.min.x)/(span.x||1)-gap.slope,
+  (world.z-roofBounds.min.z)/(span.z||1)-gap.along);
+ tiles.sort((a,b)=>nearGap(a)-nearGap(b));
+ const remove=WEAR_ART.missingTiles[wear>=.85?'D':wear>=.6?'C':'B'],kept=new Map();
  tiles.forEach(({g,c,source},i)=>{
-  if(i>0&&i<=remove){g.dispose();stats.missingTiles++;return;}
+  if(i>0&&i<=remove){
+   // Exposed timber underlay sits below the original tile. It remains visible
+   // in the opening after the matching piece lifts out during the verdict.
+   const deck=new THREE.Mesh(g.clone(),material(WEAR_ART.roofDeckColor));deck.name='wear-exposed-roof';
+   const drop=(g.boundingBox.max.y-g.boundingBox.min.y)*.13;
+   deck.position.y-=drop;source.add(deck);
+   const falling=new THREE.Mesh(g,source.material);falling.name='wear-falling-tile';falling.visible=false;source.add(falling);stats.missingTiles++;return;}
   if(i===0){g.translate(-c.x,-c.y,-c.z);const loose=new THREE.Mesh(g,source.material);loose.position.copy(c);loose.position.y+=.025;loose.rotation.z=.14;loose.name='wear-loose-roof-tile';source.add(loose);stats.looseTiles++;}
   else {if(!kept.has(source))kept.set(source,[]);kept.get(source).push(g);}
  });
@@ -140,7 +152,7 @@ function chipCorner(house,stats){
 function leanHouse(house,stats){
  // A small affine lean preserves the grounded base. It includes decals and glass,
  // but never moves the annex, tile, saved cells, colliders or gameplay footprint.
- house.matrixAutoUpdate=false;house.updateMatrix();const shear=new THREE.Matrix4().set(1,.035,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1);house.matrix.multiply(shear);stats.leanDegrees=Math.atan(.035)*180/Math.PI;
+ house.matrixAutoUpdate=false;house.updateMatrix();const shear=new THREE.Matrix4().set(1,WEAR_ART.lean,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1);house.matrix.multiply(shear);stats.leanDegrees=Math.atan(WEAR_ART.lean)*180/Math.PI;
 }
 export function applyBuildingWear(house,grade){
  const wear=wearForGrade(grade),stats={grade:grade??'A+',value:wear,panes:0,cracked:0,missing:0,boarded:0};house.userData.wear=stats;
@@ -161,8 +173,43 @@ export function applyBuildingWear(house,grade){
   if(wear>=.6&&i===3){pane.material=material('#25322f');pane.userData.wear='missing-pane';stats.missing++;return;}
   if(i>=cracked)return;
   const overlay=new THREE.Mesh(paneUV(pane.geometry.clone()),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide}));
-  pane.add(overlay);if(wear>=.85&&i<2){boardPane(pane);stats.boarded++;}pane.userData.wear='cracked-pane';stats.cracked++;
+  pane.add(overlay);if(wear>=.85&&i<WEAR_ART.boardCount){boardPane(pane);stats.boarded++;}pane.userData.wear='cracked-pane';stats.cracked++;
  });
- if(wear>=.85)leanHouse(house,stats);
+ if(wear>=.85){
+  const support=new THREE.Group();support.name='wear-support';house.add(support);
+  for(const x of [-.75,.75]){const beam=addBox(support,[.13,1.65,.13],[x,.74,1.12],material('#8b6745'));beam.rotation.x=-.28;}
+  addBox(support,[1.8,.13,.15],[0,1.05,1.3],material('#8b6745'));
+  house.traverse(o=>{if(o.isMesh&&o.material.color&&!o.material.transparent){o.material=o.material.clone();const gray=o.material.color.clone();const v=(gray.r+gray.g+gray.b)/3;gray.setRGB(v,v,v);o.material.color.lerp(gray,WEAR_ART.desaturation);}});
+  leanHouse(house,stats);
+ }
  return stats;
+}
+
+// A deterministic, seekable verdict; t=1 is exactly the static city state.
+// Set up after makeBuilding clones its materials so uniforms address live meshes.
+export function createWearAnimation(house,pristine,grade){
+ const glow=[];house.traverse(o=>{if(o.isMesh&&o.material.emissive)glow.push({m:o.material,e:o.material.emissive.clone(),v:o.material.emissiveIntensity});});
+ const maps=[],boards=[],tiles=[],baseMatrix=house.matrix.clone(),basePosition=house.position.clone();
+ house.traverse(o=>{
+  if(o.name==='wear-boarded-pane')boards.push({o,p:o.position.clone()});
+  if(o.name==='wear-falling-tile')tiles.push({o,p:o.position.clone()});
+  if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.map?.userData?.wearTexture){
+   const uniform={value:1};m.onBeforeCompile=shader=>{shader.uniforms.wearProgress=uniform;shader.fragmentShader='uniform float wearProgress;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.a *= step(1.0-wearProgress, vUv.y);');};m.customProgramCacheKey=()=> 'wear-drawing-v1';m.needsUpdate=true;maps.push(uniform);
+  }
+ });
+ const dust=new THREE.Group();house.parent.add(dust);const dustMaterial=new THREE.MeshBasicMaterial({color:0xc8b895,transparent:true,opacity:0,depthWrite:false});
+ for(let i=0;i<VERDICT_ART.dustCount;i++){const p=new THREE.Mesh(new THREE.IcosahedronGeometry(VERDICT_ART.dustRadius,0),dustMaterial);p.position.set(Math.cos(i)*1.1,.1,Math.sin(i)*1.1);dust.add(p);}dust.visible=false;
+ const clamp=n=>Math.max(0,Math.min(1,n));
+ return t=>{
+  t=clamp(t);const worn=wearForGrade(grade)>0;pristine.visible=worn&&t===0;house.visible=!pristine.visible;
+  if(!worn)glow.forEach(({m,e,v})=>{m.emissive.copy(e).lerp(new THREE.Color(0xffcf85),Math.sin(t*Math.PI)*VERDICT_ART.glowStrength);m.emissiveIntensity=v+Math.sin(t*Math.PI)*VERDICT_ART.glowIntensity;});
+  maps.forEach(u=>u.value=clamp(t/VERDICT_ART.cracksEnd));
+  boards.forEach(({o,p},i)=>{const k=clamp((t-VERDICT_ART.boardsStart-i*VERDICT_ART.boardStagger)/VERDICT_ART.boardDuration);o.visible=k>0;o.position.copy(p);o.position.y+=(1-k)*VERDICT_ART.boardSlide;});
+  tiles.forEach(({o,p},i)=>{const k=clamp((t-VERDICT_ART.tilesStart-i*VERDICT_ART.tileStagger)/VERDICT_ART.tileDuration);o.visible=t>0&&k<1;o.position.copy(p);o.position.y+=Math.sin(k*Math.PI)*WEAR_ART.tileLift-k*VERDICT_ART.tileDrop;});
+  house.matrix.copy(baseMatrix);if(grade==='D')house.matrix.elements[4]=baseMatrix.elements[4]*clamp(t/VERDICT_ART.leanEnd);
+  if(house.matrixAutoUpdate){house.position.copy(basePosition);house.position.x+=Math.sin(t*VERDICT_ART.shakeFrequency)*(1-t)*(t>0?WEAR_ART.shake[grade]||0:0);}
+  else house.matrix.elements[12]=baseMatrix.elements[12]+Math.sin(t*VERDICT_ART.shakeFrequency)*(1-t)*(t>0?WEAR_ART.shake[grade]||0:0);
+  dust.visible=grade==='D'&&t>0&&t<1;dustMaterial.opacity=Math.sin(t*Math.PI)*VERDICT_ART.dustOpacity;dust.scale.setScalar(1+t);dust.position.y=t*.3;
+  house.userData.verdictProgress=t;
+ };
 }

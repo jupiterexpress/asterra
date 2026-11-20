@@ -28,6 +28,7 @@ function lamp(p,x,z,y=0,grade='A+'){box(p,x,y+.42,z,.07,.84,.07,M.wood);box(p,x,
 function flowers(g,x,z,size=.55,y=0){prop(g,'Flower_3_Group',x,z,size,y);prop(g,'Grass_Wispy_Short',x+.19,z-.17,size*.7,y);}
 function planter(g,x,z,w=.65,y=1.19){box(g,x,y+.1,z,w,.2,.35,M.wood);box(g,x,y+.205,z,w-.07,.02,.28,M.soil);prop(g,'Bush_Common_Flowers',x,z,w*.95,y+.21);}
 function playerBuilding(g,t){
+ g.rotation.y=(t.rotation||0)*Math.PI/3;
  const b=makeBuilding(t.cells,CONTRACTS[t.contract],{garden:!!t.garden,grade:t.grade});b.reveal(1);
  const xs=t.cells.map(c=>c[0]),zs=t.cells.map(c=>c[2]);
  const cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2;
@@ -121,11 +122,12 @@ export async function createWorld(canvas){
  const homes=connectedHomes(s);
  homes.slice(0,10).forEach((t,i)=>{const p=new THREE.Group();cylinder(p,0,.18,0,.11,.28,i%2?M.dark:M.gold,5);mesh(p,new THREE.IcosahedronGeometry(.12,0),M.wall,0,.41,0);life.add(p);const dest=DIRECTIONS.map(([a,b])=>s.tiles[key(t.q+a,t.r+b)]).find(n=>isRoute(n));p.traverse(o=>{o.castShadow=false;});people.push({object:p,home:t,dest,index:i});});
  }
- function preview(tool,q,r,rotation,valid){disposeGroup(ghost);if(q===undefined)return;
+ function preview(tool,q,r,rotation,valid,moving){disposeGroup(ghost);if(q===undefined)return;
  const [x,z]=position(q,r);ghost.position.set(x,0,z);
  const ring=new THREE.Mesh(new THREE.RingGeometry(RADIUS-.14,RADIUS-.035,6),new THREE.MeshBasicMaterial({color:valid?0xf6d38c:0xf28c7d,transparent:true,opacity:.95,side:THREE.DoubleSide,depthTest:false}));ring.rotation.set(-Math.PI/2,0,Math.PI/6);ring.position.y=.12;ring.userData.ghostMaterial=true;ghost.add(ring);
  const g=new THREE.Group();ghost.add(g);
- if(tool==='land')cylinder(g,0,-.045,0,RADIUS-.05,.09,M.grass,6);
+ if(tool==='move'&&moving)playerBuilding(g,moving);
+ else if(tool==='land')cylinder(g,0,-.045,0,RADIUS-.05,.09,M.grass,6);
  else if(tool==='bridge')bridge(g,rotation%3);
  else if(tool==='garden'){const t=state.tiles[key(q,r)];if(t?.kind==='building')playerBuilding(g,{...t,garden:true});}
  else if(tool==='lantern'){const grade=nearestBuildingGrade(state,{q,r});lamp(g,-.9,.6,0,grade);lamp(g,.9,-.6,0,grade);}
@@ -134,12 +136,13 @@ export async function createWorld(canvas){
  g.traverse(o=>{if(o.isMesh){const originals=Array.isArray(o.material)?o.material:[o.material];o.material=originals.map(m=>new THREE.MeshBasicMaterial({color:valid?0xb5e3b3:0xf07d70,map:m.map||null,transparent:true,opacity:.5,depthWrite:false}));if(o.material.length===1)o.material=o.material[0];o.userData.ghostMaterial=true;o.castShadow=false;}});
  }
  const raycaster=new THREE.Raycaster();
- function pick(clientX,clientY){const rect=canvas.getBoundingClientRect();raycaster.setFromCamera(new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-(clientY-rect.top)/rect.height*2+1),camera);return raycaster.intersectObjects(targets)[0]?.object.userData;}
- function screen(q,r){const [x,z]=position(q,r);const p=new THREE.Vector3(x,.09,z).project(camera);return {x:(p.x+1)*innerWidth/2,y:(1-p.y)*innerHeight/2};}
+ function pick(clientX,clientY,buildings=false){const rect=canvas.getBoundingClientRect();raycaster.setFromCamera(new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-(clientY-rect.top)/rect.height*2+1),camera);const object=buildings&&raycaster.intersectObjects(root.children,true).find(h=>{let o=h.object;while(o&&!o.userData.tile)o=o.parent;return o?.userData.tile.kind==='building';});if(object){let o=object.object;while(o&&!o.userData.tile)o=o.parent;return o.userData.tile;}return raycaster.intersectObjects(targets)[0]?.object.userData;}
+ function screen(q,r,height=.09){const [x,z]=position(q,r);const p=new THREE.Vector3(x,height,z).project(camera);return {x:(p.x+1)*innerWidth/2,y:(1-p.y)*innerHeight/2};}
  function tick(time){waterTime.value=time;controls.update();
  fish.forEach(f=>{const age=state.elapsed-f.born;f.object.visible=age>5+f.index*5;const a=time*.25+f.index*1.7;f.object.position.set(f.x+Math.cos(a)*(1.05-f.index*.12),.04,f.z+Math.sin(a)*(.7+f.index*.05));f.object.rotation.y=-a-Math.PI/2;});
  people.forEach(p=>{p.object.visible=state.elapsed-p.home.born>9+p.index*8;if(!p.dest)return;const [x,z]=position(p.dest.q,p.dest.r),[hx,hz]=position(p.home.q,p.home.r);const k=(Math.sin(time*.25+p.index)+1)*.32;p.object.position.set(x+(hx-x)*k,.085+Math.abs(Math.sin(time*3))*.025,z+(hz-z)*k);p.object.rotation.y=Math.atan2(hx-x,hz-z);});renderer.render(scene,camera);
  }
- const resize=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.setViewOffset(innerWidth,innerHeight,innerWidth<1050?100:35,0,innerWidth,innerHeight);camera.updateProjectionMatrix();};addEventListener('resize',resize);resize();
- return {wearSummary:()=>root.children.map(g=>{let building;g.traverse(o=>{if(o.userData.architecture)building=o.userData.wear;});return {...g.userData.tile,building,environment:g.userData.environmentWear};}),rebuild,preview,pick,screen,tick,reset,renderer,focus:(q,r)=>{const[x,z]=position(q,r);const delta=new THREE.Vector3(x,0,z).sub(controls.target);camera.position.add(delta);controls.target.add(delta);controls.update();},buildingKeys:()=>{const out={};root.traverse(o=>{if(o.userData.cellKeys)out[o.name]=o.userData.cellKeys;});return out;},counts:()=>({fish:fish.filter(f=>f.object.visible).length,residents:people.filter(p=>p.object.visible).length})};
+ let framingMode='overview';
+ const resize=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;const overview=framingMode==='overview';camera.setViewOffset(innerWidth,innerHeight,overview?(innerWidth<600?0:-innerWidth*.13):(innerWidth<1050?100:35),overview&&innerWidth<600?-innerHeight*.12:0,innerWidth,innerHeight);camera.updateProjectionMatrix();};addEventListener('resize',resize);resize();
+ return {framing:mode=>{if(mode!==framingMode){framingMode=mode;resize();}},wearSummary:()=>root.children.map(g=>{let building;g.traverse(o=>{if(o.userData.architecture)building=o.userData.wear;});return {...g.userData.tile,building,environment:g.userData.environmentWear};}),rebuild,preview,pick,screen,tick,reset,renderer,focus:(q,r)=>{const[x,z]=position(q,r);const delta=new THREE.Vector3(x,0,z).sub(controls.target);camera.position.add(delta);controls.target.add(delta);controls.update();},buildingKeys:()=>{const out={};root.traverse(o=>{if(o.userData.cellKeys)out[o.name]=o.userData.cellKeys;});return out;},counts:()=>({fish:fish.filter(f=>f.object.visible).length,residents:people.filter(p=>p.object.visible).length})};
 }

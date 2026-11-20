@@ -1,3 +1,4 @@
+import {REVEAL,VERDICT_ART,WEAR_ART} from './wear-config.js';
 /* =====================================================================
    AUDIO — tiny synthesized cues, no assets
    ===================================================================== */
@@ -18,6 +19,14 @@ export const AudioFX = {
     s.buffer = buf; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0.9;
     s.connect(f).connect(g).connect(c.destination); s.start(t);
     this.tone(92, 0.16, 'sine', 0.35);
+  },
+  verdict(grade){
+    if(['A+','A'].includes(grade)){this.perfect();return;}
+    const c=this.ctx;if(!c||this.muted)return;
+    const length=grade==='D'?.45:.3,buffer=c.createBuffer(1,c.sampleRate*length,c.sampleRate),samples=buffer.getChannelData(0);
+    for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*Math.pow(1-i/samples.length,3);
+    const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();source.buffer=buffer;filter.type='lowpass';filter.frequency.value=grade==='D'?6500:grade==='C'?1400:350;gain.gain.value=grade==='D'?.18:.1;source.connect(filter).connect(gain).connect(c.destination);source.start();
+    this.tone(grade==='B'?130:95,.3,'triangle',.08);if(grade==='D')Array.from({length:WEAR_ART.boardCount-1},(_,i)=>(VERDICT_ART.boardsStart+i*VERDICT_ART.boardStagger+VERDICT_ART.boardDuration)*REVEAL.verdict).forEach(delay=>this.tone(85,.12,'sine',.12,delay));
   },
   tick() { this.tone(820, 0.05, 'triangle', 0.08); },
   snip() { this.tone(1400, 0.05, 'square', 0.05); this.tone(900, 0.07, 'square', 0.04, 0.03); },

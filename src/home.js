@@ -1,3 +1,4 @@
+import {GRADE_COLORS} from './wear-config.js';
 import {S} from './state.js';
 import {Contract} from './contract.js';
 import {CONTRACTS,voxelSVG} from './blueprints.js';
@@ -14,6 +15,9 @@ export const Home={
  get active(){return !$('cityHub').hidden;},
  init(api){
   this.api=api;
+  const bubble=document.createElement('div');bubble.id='buildingBubble';bubble.hidden=true;bubble.innerHTML='<button id="buildingGrade" aria-label="Building actions"></button><div id="buildingActions" hidden><button data-building-action="move">Move</button><button data-building-action="rotate">Rotate</button><button data-building-action="rebuild">Rebuild</button><button data-building-action="close">Close</button></div>';$('cityHub').append(bubble);
+  $('buildingGrade').onclick=()=>{$('buildingActions').hidden=!$('buildingActions').hidden;};
+  bubble.querySelectorAll('[data-building-action]').forEach(b=>b.onclick=()=>this.buildingAction(b.dataset.buildingAction));
   for(const mode of ['overview','contracts','manage'])$('hub-'+mode).onclick=()=>this.setMode(mode);
   $('hubNext').onclick=()=>this.setMode('contracts');
   $('hubChooseSite').onclick=()=>{this.selected=null;this.hover=null;this.setMode('site');this.message('Choose an empty meadow. You will build here through the stacking challenge.');};
@@ -29,11 +33,13 @@ export const Home={
   for(const [tool,item] of Object.entries(catalog)){const b=document.createElement('button');b.dataset.tool=tool;b.innerHTML=`<i aria-hidden="true">${item.icon}</i><span>${item.name}</span><small>◇ ${item.price.toLocaleString()}</small>`;b.onclick=()=>{this.tool=tool;this.selected=null;this.hover=null;this.render();};$('hubCatalog').append(b);}
   const canvas=$('city-canvas');let down;
   canvas.addEventListener('pointerdown',e=>{if(e.button===0)down=[e.clientX,e.clientY];});
-  canvas.addEventListener('pointerup',e=>{if(e.button!==0||!down||!this.world)return;const distance=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(distance>5)return;const hit=this.world.pick(e.clientX,e.clientY);if(!hit)return this.cancel();
+  canvas.addEventListener('pointerup',e=>{if(e.button!==0||!down||!this.world)return;const distance=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(distance>5)return;const hit=this.world.pick(e.clientX,e.clientY,['overview','contracts'].includes(this.mode));if(!hit)return this.cancel();
+   if(this.mode==='move'){this.selected={q:hit.q,r:hit.r};this.render();return;}
+   if(!['manage','site','move'].includes(this.mode)&&Store.data.city.tiles[key(hit.q,hit.r)]?.kind==='building'){this.openBuilding(hit,true);return;}
    if(this.mode==='manage'||this.mode==='site'){this.selected={q:hit.q,r:hit.r};this.hover=null;this.render();}
    else {const t=Store.data.city.tiles[key(hit.q,hit.r)];if(t?.kind==='building'){this.index=t.contract;this.setMode('contracts');}else this.message('Open Contracts to build a home, or Manage city to shape the neighborhood.');}
   });
-  canvas.addEventListener('pointermove',e=>{if(!this.world||this.selected||e.buttons||!['manage','site'].includes(this.mode))return;const hit=this.world.pick(e.clientX,e.clientY);if(hit?.q===this.hover?.q&&hit?.r===this.hover?.r)return;this.hover=hit?{q:hit.q,r:hit.r}:null;this.preview();});
+  canvas.addEventListener('pointermove',e=>{if(this.world&&!e.buttons&&this.mode==='overview'&&$('buildingActions').hidden){const hit=this.world.pick(e.clientX,e.clientY,['overview','contracts'].includes(this.mode));if(hit&&Store.data.city.tiles[key(hit.q,hit.r)]?.kind==='building')this.openBuilding(hit,false);else $('buildingBubble').hidden=true;} if(!this.world||this.selected||e.buttons||!['manage','site','move'].includes(this.mode))return;const hit=this.world.pick(e.clientX,e.clientY,['overview','contracts'].includes(this.mode));if(hit?.q===this.hover?.q&&hit?.r===this.hover?.r)return;this.hover=hit?{q:hit.q,r:hit.r}:null;this.preview();});
   canvas.addEventListener('pointerleave',()=>{this.hover=null;this.preview();});canvas.addEventListener('contextmenu',e=>e.preventDefault());
   addEventListener('keydown',e=>{if(!this.active||S.screen!=='home'||e.ctrlKey||e.metaKey||e.altKey||e.repeat||$('hubResetDialog').open||!$('sheet').hidden)return;
    if(e.key==='Escape'){e.preventDefault();this.selected?this.cancel():this.setMode('overview');}
@@ -44,7 +50,7 @@ export const Home={
   window.ASTERRA={get save(){return structuredClone(Store.data);},screen:(q,r)=>this.world?.screen(q,r),get renderedBuildings(){return Home.world?.buildingKeys();},get mode(){return Home.mode;}};
  },
  async show(options={}){
-  const completed=Contract.result?.complete;Store.recover();this.api.reset();S.screen='home';
+  const completed=Contract.result?.complete,pending=Store.data.activeRun;if(pending?.rebuild&&pending.result?.complete){Store.recover();Analytics.track('building_rebuilt',{contract:pending.index+1,old_grade:pending.oldGrade,new_grade:Store.data.completed[pending.index].grade});}else Store.recover();$('buildingBubble').hidden=true;this.api.reset();S.screen='home';
   for(const id of ['home','controls','end','contractBrief','districtDone','tileValue'])$(id).hidden=true;
   $('hint').classList.add('gone');document.body.classList.add('integrated-hub');$('cityHub').hidden=false;
   this.index=options.index??Math.min(Store.data.nextIndex,2);this.mode=options.mode||'overview';this.selected=null;this.hover=null;
@@ -56,11 +62,20 @@ export const Home={
   }catch(error){console.error(error);$('hubLoading').textContent='The city could not load. Reload to try again.';}
  },
  hide(){this.selected=null;this.hover=null;this.world?.preview('land');$('cityHub').hidden=true;document.body.classList.remove('integrated-hub');S.screen='';},
- setMode(mode){this.mode=mode;this.selected=null;this.hover=null;if(mode==='contracts'&&this.index>Store.data.nextIndex)this.index=Math.min(Store.data.nextIndex,2);this.render();},
+ setMode(mode){$('buildingBubble').hidden=true;this.mode=mode;this.selected=null;this.hover=null;if(mode==='contracts'&&this.index>Store.data.nextIndex)this.index=Math.min(Store.data.nextIndex,2);this.render();},
  message(text){$('hubMessage').textContent=text;},
- error(target){if(!target)return null;const {q,r}=target;return this.mode==='site'?(siteError(Store.data.city,q,r)||(isLanding(Store.data.city,q,r)?'This is a bridge landing. Choose another vacant hex.':null)):validate(Store.data.city,this.tool,q,r,this.rotation);},
- preview(){const target=this.selected||this.hover;this.world?.preview(this.mode==='site'?'site':this.tool,target?.q,target?.r,this.rotation,!!target&&!this.error(target));},
+ openBuilding(hit,menu){this.buildingTarget=Store.data.city.tiles[key(hit.q,hit.r)].contract;const tile=Store.data.city.tiles[key(hit.q,hit.r)];$('buildingBubble').hidden=false;$('buildingActions').hidden=!menu;$('buildingGrade').textContent=tile.grade;$('buildingGrade').style.color=GRADE_COLORS[tile.grade];$('buildingActions').querySelector('[data-building-action="rebuild"]').textContent=`Rebuild · ${Store.rebuildCost(tile.contract)||'Free'}${Store.rebuildCost(tile.contract)?' ◇':''}`;this.positionBubble();},
+ positionBubble(){if($('buildingBubble').hidden)return;const done=Store.data.completed[this.buildingTarget];if(!done)return;const p=this.world.screen(...done.site,4);const el=$('buildingBubble');el.classList.toggle('menu-left',p.x>innerWidth-190);el.style.left=`${Math.max(90,Math.min(innerWidth-90,p.x))}px`;el.style.top=`${Math.max(80,Math.min(innerHeight-240,p.y))}px`;},
+ buildingAction(action){const index=this.buildingTarget,done=Store.data.completed[index];if(!done)return;
+  if(action==='close'){$('buildingBubble').hidden=true;return;}
+  if(action==='rotate'){if(Store.rotateBuilding(index)){Analytics.track('building_rotated',{contract:index+1,old_grade:done.grade,new_grade:done.grade});this.world.rebuild(Store.data.city);}return;}
+  if(action==='move'){this.setMode('move');this.message('Choose a vacant meadow for this building. Escape cancels.');return;}
+  if(action==='rebuild'){const error=Store.reserveRebuild(index);if(error)return this.message(error);Analytics.track('building_rebuild_started',{contract:index+1,old_grade:done.grade,new_grade:done.grade});Contract.index=index;this.hide();Contract.start();}
+ },
+ error(target){if(!target)return null;const {q,r}=target;return ['site','move'].includes(this.mode)?(siteError(Store.data.city,q,r)||(isLanding(Store.data.city,q,r)?'This is a bridge landing. Choose another vacant hex.':null)):validate(Store.data.city,this.tool,q,r,this.rotation);},
+ preview(){const target=this.selected||this.hover;this.world?.preview(this.mode==='move'?'move':this.mode==='site'?'site':this.tool,target?.q,target?.r,this.rotation,!!target&&!this.error(target),this.mode==='move'?Store.data.city.tiles[key(...Store.data.completed[this.buildingTarget].site)]:undefined);},
  render(){
+  this.world?.framing(this.mode);
   const d=Store.data;d.city.money=d.coins;$('hubMoney').textContent=d.coins.toLocaleString();$('hubProgress').textContent=`${d.nextIndex} / ${CONTRACTS.length} BUILT`;
   $('hubGreeting').textContent=d.profile.name?`Welcome home, ${d.profile.name}.`:'A place to begin again.';
   $('hubContracts').hidden=this.mode!=='contracts';$('hubTools').hidden=this.mode!=='manage';$('hubOverview').hidden=this.mode!=='overview';$('hubSiteGuide').hidden=this.mode!=='site';
@@ -76,16 +91,17 @@ export const Home={
   document.querySelectorAll('#hubCatalog [data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===this.tool)));
   $('hubToolDescription').textContent=catalog[this.tool].description;
   $('hubPlacement').hidden=!this.selected;
-  if(this.selected){const {q,r}=this.selected,error=this.error(this.selected);$('hubPlot').textContent=`HEX ${q} / ${r} · ${error?'UNAVAILABLE':'READY'}`;$('hubPlacementTitle').textContent=this.mode==='site'?p.short:catalog[this.tool].name;
-   $('hubPlacementInfo').textContent=error||(this.mode==='site'?'Your stacked structure will become the building on this site.':`${catalog[this.tool].price.toLocaleString()} coins total. Confirm to purchase.`);
-   $('hubConfirm').disabled=!!error;$('hubConfirm').textContent=this.mode==='site'?'Continue building →':`Place · ${catalog[this.tool].price.toLocaleString()} ◇`;$('hubRotate').hidden=this.mode==='site';
+  if(this.selected){const {q,r}=this.selected,error=this.error(this.selected);$('hubPlot').textContent=`HEX ${q} / ${r} · ${error?'UNAVAILABLE':'READY'}`;$('hubPlacementTitle').textContent=this.mode==='move'?'Move building':this.mode==='site'?p.short:catalog[this.tool].name;
+   $('hubPlacementInfo').textContent=error||(this.mode==='move'?'Move here at no cost.':this.mode==='site'?'Your stacked structure will become the building on this site.':`${catalog[this.tool].price.toLocaleString()} coins total. Confirm to purchase.`);
+   $('hubConfirm').disabled=!!error;$('hubConfirm').textContent=this.mode==='move'?'Move here':this.mode==='site'?'Continue building →':`Place · ${catalog[this.tool].price.toLocaleString()} ◇`;$('hubRotate').hidden=['site','move'].includes(this.mode);
   }
   this.preview();
  },
  confirm(){if(!this.selected)return;const error=this.error(this.selected);if(error){this.message(error);return;}const{q,r}=this.selected;
+  if(this.mode==='move'){const done=Store.data.completed[this.buildingTarget],error=Store.moveBuilding(this.buildingTarget,q,r);if(error)return this.message(error);Analytics.track('building_moved',{contract:this.buildingTarget+1,old_grade:done.grade,new_grade:done.grade});this.world.rebuild(Store.data.city);this.setMode('overview');return;}
   if(this.mode==='site'){const error=Store.reserve(this.index,q,r);if(error){this.message(error);return;}Contract.index=this.index;this.hide();Contract.start();}
   else {const result=Store.buy(this.tool,q,r,this.rotation);if(!result.ok){this.message(result.error);return;}Analytics.track('shop_purchase',{item:this.tool});this.world.rebuild(Store.data.city);this.selected=null;this.hover=null;this.render();this.message(`${catalog[this.tool].name} placed · ${catalog[this.tool].price.toLocaleString()} coins spent · saved.`);}
  },
  cancel(){this.selected=null;this.hover=null;this.render();this.message('Preview cancelled. No coins spent.');},
- tick(dt){if(!this.world)return;const now=performance.now();const elapsed=this.lastFrame?Math.min((now-this.lastFrame)/1000,1):0;this.lastFrame=now;if(!document.hidden)Store.data.city.elapsed+=elapsed;this.world.tick(matchMedia('(prefers-reduced-motion: reduce)').matches?0:Store.data.city.elapsed);this.clock+=dt;if(this.clock>1){this.clock=0;const c=this.world.counts();$('hubLife').textContent=`${Object.keys(Store.data.city.tiles).length} hexes · ${c.residents} neighbors · ${c.fish} pond fish`;if($('hubMoney').textContent!==Store.data.coins.toLocaleString())this.render();}},
+ tick(dt){if(!this.world)return;const now=performance.now();const elapsed=this.lastFrame?Math.min((now-this.lastFrame)/1000,1):0;this.lastFrame=now;if(!document.hidden)Store.data.city.elapsed+=elapsed;this.positionBubble();this.world.tick(matchMedia('(prefers-reduced-motion: reduce)').matches?0:Store.data.city.elapsed);this.clock+=dt;if(this.clock>1){this.clock=0;const c=this.world.counts();$('hubLife').textContent=`${Object.keys(Store.data.city.tiles).length} hexes · ${c.residents} neighbors · ${c.fish} pond fish`;if($('hubMoney').textContent!==Store.data.coins.toLocaleString())this.render();}},
 };
