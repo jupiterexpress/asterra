@@ -27,6 +27,8 @@ const unlitGlass=mat('#39433b');
 function lamp(p,x,z,y=0,grade='A+'){box(p,x,y+.42,z,.07,.84,.07,M.wood);box(p,x,y+.9,z,.2,.3,.2,wearForGrade(grade)>=.85?unlitGlass:M.glow);box(p,x,y+1.08,z,.3,.07,.3,M.dark);box(p,x,y+.73,z,.27,.06,.27,M.dark);}
 function flowers(g,x,z,size=.55,y=0){prop(g,'Flower_3_Group',x,z,size,y);prop(g,'Grass_Wispy_Short',x+.19,z-.17,size*.7,y);}
 function planter(g,x,z,w=.65,y=1.19){box(g,x,y+.1,z,w,.2,.35,M.wood);box(g,x,y+.205,z,w-.07,.02,.28,M.soil);prop(g,'Bush_Common_Flowers',x,z,w*.95,y+.21);}
+// Render from the saved tile so reloading, previewing a move and rotating a
+// completed building use the same model, grade and optional garden.
 function playerBuilding(g,t){
  g.rotation.y=(t.rotation||0)*Math.PI/3;
  const b=makeBuilding(t.cells,CONTRACTS[t.contract],{garden:!!t.garden,grade:t.grade});b.reveal(1);

@@ -54,6 +54,8 @@ setInterval(measureSafe, 500);
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let last = performance.now();
+// One animation loop delegates to exactly one active experience. The two
+// renderers share saved state but keep separate cameras and scene lifecycles.
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (Opening.active) { Opening.render(dt); requestAnimationFrame(frame); return; }

@@ -53,6 +53,8 @@ export const villageReady=Promise.all([loader.loadAsync(import.meta.env.BASE_URL
 });
 // Keep startup responsive while reporting asset failure through the game's existing loader.
 villageReady.catch(()=>{});
+// Both the contract reveal and city call this factory. `reveal` controls the
+// block-to-house clip; `verdict` controls wear, ending at the static city state.
 export function makeBuilding(cells,plan,options={}){
  const group=new THREE.Group();group.userData.wear={grade:options.grade??'A+',value:wearForGrade(options.grade)};
  const keys=new Set(cells.map(c=>c.join(',')));

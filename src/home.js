@@ -10,6 +10,8 @@ import {createWorld} from '../city/world.js';
 import {openSettings} from './ui.js';
 import {Analytics} from './analytics.js';
 const $=id=>document.getElementById(id);
+// UI mode owns only transient selection and preview. Store transactions commit
+// purchases, building edits and rebuild reservations before the city redraws.
 export const Home={
  api:null,world:null,worldPromise:null,mode:'overview',selected:null,hover:null,tool:'land',rotation:0,index:0,clock:0,
  get active(){return !$('cityHub').hidden;},

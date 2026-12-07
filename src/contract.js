@@ -123,6 +123,8 @@ export const Contract = {
     if (S.piece) { scene.remove(S.piece.root); S.piece.mat.dispose(); S.piece = null; }
     S.queuedDrop = false;
     const cells = this.cells(), filled = this.filled();
+    // Completion uses blueprint fill; grade also counts all placed cells outside it.
+    // A finished contract can therefore legitimately receive D.
     // Extra volume never inflates density. Perfect points never enter this score.
     const density = filled / (this.plan.cells.length + cells.length - filled), complete = this.ready();
     const grade = density >= .95 ? 'A+' : density >= .85 ? 'A' : density >= .75 ? 'B' : density >= .65 ? 'C' : 'D';

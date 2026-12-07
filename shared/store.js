@@ -1,6 +1,8 @@
 import {initialState,purchase,siteError,isLanding,key} from '../city/state.js';
 import {REBUILD_COST,GRADE_ORDER} from '../src/wear-config.js';
 import {defaultSettings,normalizeSettings} from './settings.js';
+// Version 1 is the storage contract. Optional grade-era fields are read with defaults
+// so a city saved before building actions still loads without migration.
 export const SAVE_KEY='asterra-integrated-v1';
 export function freshSave(){const city=initialState();return {version:1,coins:city.money,nextIndex:0,completed:[],city,profile:{name:'',opening:false,tutorial:false},settings:defaultSettings(),activeRun:null};}
 export function createStore(storage){

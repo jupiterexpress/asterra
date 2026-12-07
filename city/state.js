@@ -1,4 +1,6 @@
 // Pure hex-grid rules shared by the hub and persistent store.
+// Tile occupancy is the placement authority. Rendering may contain several meshes
+// per tile, but the primary kind and optional fields live in one axial record.
 export const RADIUS=2.2;
 export const DIRECTIONS=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
 export const key=(q,r)=>`${q},${r}`;
