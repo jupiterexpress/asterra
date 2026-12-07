@@ -52,10 +52,12 @@ test('Lantern House unlocks a daily stage with its own saved reward',async({page
  await page.locator('#hubConfirm').click();
  expect((await page.evaluate(solveContract)).result.complete).toBe(true);
  await page.locator('#nextContract').click();
+ await expect(page.locator('#overviewDaily #dailyStart')).toBeInViewport();
  await page.locator('#hub-contracts').click();
  await expect(page.locator('#dailyDetails')).toContainText('Unplayed');
  await page.setViewportSize({width:390,height:844});
- await page.locator('#dailyStart').scrollIntoViewIfNeeded();
+ await expect(page.locator('#contractsDaily #dailyStart')).toBeInViewport();
+ await page.locator('#hub-overview').click();
  await expect(page.locator('#dailyStart')).toBeInViewport();
  const before=await page.evaluate(()=>ASTERRA.save);
  await page.locator('#dailyStart').click();

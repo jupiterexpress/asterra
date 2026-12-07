@@ -42,5 +42,9 @@ body.integrated-hub #scene,body.integrated-hub .hud-top,body.integrated-hub #act
 
 #buildingBubble{transform:translate(-50%,-50%)}#buildingActions{position:absolute;top:0;left:calc(100% + 8px);margin:0}
 #buildingBubble.menu-left #buildingActions{left:auto;right:calc(100% + 8px)}
-#hubDaily{margin-top:1rem;padding-top:1rem;border-top:1px solid #d9deba36}
+#hubDaily{margin:8px 0 16px;padding:12px;border:1px solid #ebbf7c88;border-radius:10px;background:#294b4b}
+#cityHub #hubDaily h2{margin:5px 0;font-size:23px}
+#cityHub #hubDaily p{margin:4px 0;font-size:16px}
+#hubDaily button{margin-top:8px}
+#hubOverview:has(#hubDaily:not([hidden]))>p{display:none}
 #hubDaily button{width:100%}

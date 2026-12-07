@@ -82,9 +82,11 @@ export const Home={
  error(target){if(!target)return null;const {q,r}=target;return ['site','move'].includes(this.mode)?(siteError(Store.data.city,q,r)||(isLanding(Store.data.city,q,r)?'This is a bridge landing. Choose another vacant hex.':null)):validate(Store.data.city,this.tool,q,r,this.rotation);},
  preview(){const target=this.selected||this.hover;this.world?.preview(this.mode==='move'?'move':this.mode==='site'?'site':this.tool,target?.q,target?.r,this.rotation,!!target&&!this.error(target),this.mode==='move'?Store.data.city.tiles[key(...Store.data.completed[this.buildingTarget].site)]:undefined);},
  updateDaily(){
-  const visible=this.mode==='contracts' && !!Store.data.completed[0];
+  const visible=['overview','contracts'].includes(this.mode) && !!Store.data.completed[0];
   $('hubDaily').hidden=!visible;
   if(!visible)return;
+  const slot=this.mode==='overview' ? $('overviewDaily') : $('contractsDaily');
+  if($('hubDaily').parentElement!==slot)slot.append($('hubDaily'));
   const now=Date.now(),date=pacificDate(now);
   if(date!==this.dailyDate){
    this.dailyDate=date;this.dailyPlan=dailyBlueprint(date);this.midnight=nextPacificMidnight(now);
@@ -93,6 +95,7 @@ export const Home={
   const reward=grade=>Math.round(plan.cells.length*CFG.reward.perCell[grade]*CFG.reward.dailyBonus);
   $('dailyName').textContent=plan.short;
   $('dailyDetails').textContent=reward('D')+'–'+reward('A+')+' coins · Best today: '+(daily.bestGrade || 'Unplayed');
+  $('dailyStart').textContent=daily.bestGrade ? 'Replay daily contract' : 'Play daily contract';
   const seconds=Math.ceil((this.midnight-now)/1000);
   $('dailyClock').textContent='New blueprint in '+[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
  },
