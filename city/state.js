@@ -51,4 +51,5 @@ export function validate(s,tool,q,r,rotation=0){
 }
 export function isLanding(s,q,r){return Object.values(s.tiles).some(n=>n.bridge!==undefined&&[1,-1].some(d=>{const[a,b]=DIRECTIONS[n.bridge];return n.q+a*d===q&&n.r+b*d===r;}));}
 export function purchase(s,tool,q,r,rotation=0){const error=validate(s,tool,q,r,rotation);if(error)return {ok:false,error};if(tool==='land')s.tiles[key(q,r)]={q,r,kind:null,born:s.elapsed};else{const t=s.tiles[key(q,r)];if(tool==='garden'||tool==='lantern')t[tool]=true;else if(tool==='bridge')t.bridge=rotation%3;else Object.assign(t,{kind:tool,born:s.elapsed,rotation:rotation%6});}s.money-=catalog[tool].price;s.purchases++;return {ok:true};}
+// Derive connectivity from current neighbors so road-first and house-first agree.
 export function connectedHomes(s){return Object.values(s.tiles).filter(t=>t.kind==='building'&&neighbors(t.q,t.r).some(([q,r])=>isRoute(s.tiles[key(q,r)])));}

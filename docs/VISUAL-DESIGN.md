@@ -1,0 +1,7 @@
+# Building and environment rendering
+
+`src/village-buildings.js` is the shared factory for a completed building in both the contract reveal and the city. It selects House_1, House_3 workshop or House_2 by contract, fits the model to the stacked footprint, adds entry lanterns, and optionally adds a rooftop garden terrace. `src/building.js` extracts blueprint surfaces and re-exports the factory. `city/world.js` uses the same factory with the saved grade for a static final building.
+
+`src/building-wear.js` applies grade-based, cosmetic wear to a cloned house. The source model shares a Windows material, so the code splits panes before adding per-pane canvas crack textures. It generates wall cracks and soot on canvas, changes roof tile geometry, adds boards/supports and leans D buildings. `src/wear-config.js` holds placeholder grade-to-wear values. A+ is clean and A through D progressively accumulate wear according to the current placeholder table. The reveal and city use the same grade-worn model. Groves and path lanterns read the nearest building's grade; an equal-distance tie chooses the lower grade as a placeholder rule.
+
+The geometric, cozy palette and lighting come from the existing Asterra style. `src/opening-scene.js` uses the village models for the earthquake. `city/world.js` combines imported scenery with custom terrain, water, roads and ambient effects. Rendering details do not change scoring, collisions or save shape.

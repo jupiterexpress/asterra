@@ -26,6 +26,7 @@ export function createStore(storage){
    data.nextIndex=Math.max(data.nextIndex,index+1);data.coins+=result.reward;data.activeRun=null;this.save();return true;
   },
   restart(){const run=data.activeRun;if(!run)return;delete run.result;this.save();},
+  // Abandon an unfinished reservation, but recover a queued completed verdict.
   abort(){const run=data.activeRun;if(!run)return;if(run.result?.complete){this.complete(run.index,run.result);return;}const tile=data.city.tiles[key(run.q,run.r)];if(tile)delete tile.reserved;data.activeRun=null;this.save();},
   recover(){this.abort();},
   reset(){data=freshSave();warning='';this.save();},

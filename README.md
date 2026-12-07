@@ -1,47 +1,45 @@
-# Asterra — integrated city & stacking
+# Asterra
 
-Independent project copy. Neither the parent stacking project nor `city-prototype` is used as a runtime source or modified by this integration.
+Asterra is a browser game about rebuilding a small hexagonal city by completing 3D stacking contracts. The player places moving polycube pieces into a blueprint. A finished contract becomes a village building whose saved density grade changes its visible wear. Coins earned while stacking buy city terrain and decorations. The city, settings, grades, and coins persist in this browser.
 
-## Run
+## Start developing
 
-From this directory:
+Use Node.js 24 and npm. From this repository directory:
 
 ```sh
 npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:4190/. In the current workspace, existing parent dependencies also work without another install. For the production build, run `npm run build` then `npm run preview`. Run `npm run test:state` for state checks or `npm run test:browser` for local browser checks; the browser command builds and starts its own preview server. The reference-only checks need the original projects running and `ORIGINAL_GAME_URL` / `CITY_PROTOTYPE_URL` set. No public deployment was performed.
+Open <http://127.0.0.1:4190/>. For a release build, run `npm run build` and `npm run preview`. For tests, run `npm run test:state` and `npm run test:browser`. Playwright's Chromium is required for browser tests (`npx playwright install chromium` if missing). A local `.env.local` may set `VITE_POSTHOG_KEY`; analytics is silent without it. Do not commit credentials or local save data.
 
-## Play
+The browser test command builds and starts an isolated preview server. Optional reference comparisons need `ORIGINAL_GAME_URL` and `CITY_PROTOTYPE_URL` pointing to the preserved games. They are skipped when those URLs are absent.
 
-Enter your contractor name, follow the original earthquake introduction and guided stacking tutorial, then enter the persistent city. Open **Contracts**, inspect the next blueprint, select a vacant hex, and choose **Continue building**. Complete the original stacking challenge: the completed contract becomes its corresponding village house or workshop at your chosen site. Your stacked cells remain saved and determine density and grade. Completed contracts cannot be rebuilt for another reward.
+## Player path
 
-**Manage city** offers terrain, paths, roads, ponds, bridges, rooftop gardens, groves and lanterns; no finished-building catalog exists. Click a tile to preview, then confirm. R rotates bridges, Escape cancels, Enter confirms. Right-drag to orbit and scroll to zoom. Bridges need water and two clear, opposite dry banks; paths may be added afterward. Roof gardens use a supported terrace on the workshop or an added garden annex on the timber houses.
+A new player enters a name, sees the earthquake story, and completes the stacking tutorial. Returning players with the tutorial completion flag open the city hub. In **Contracts**, the player chooses an empty hex for the next available blueprint. The stacking challenge awards a density grade and coins. In **Manage city**, the player previews and purchases terrain, roads, paths, ponds, bridges, rooftop gardens, groves, and lanterns. Completed buildings display wear from their saved grade.
 
-The single `asterra-integrated-v1` browser save contains identity, introduction/tutorial progress, city, coins and contract completion. Reset affects this save only. Exiting or reloading an unfinished attempt releases its reserved site; already earned tile coins are retained under the original rules. Completed results queued during the finishing animation are recovered on return.
+The game has three contracts and a local browser save. No account or cloud synchronization exists. The city features decorative fish and geometric residents, with no simulated population or traffic.
 
-## Implementation
+## Where to work
 
-- `shared/store.js`: shared save, currency, site reservation and atomic completion.
-- `src/home.js`: one city hub with overview, contracts, site selection and management states.
-- `src/contract.js`: original challenge connected to selected sites and shared rewards.
-- `city/state.js`: configurable prices and hex placement rules.
-- `city/world.js`: terrain, connections, actual stacked buildings, roof gardens, water and ambient life.
-- `src/building.js`: blueprint surface extraction. `src/village-buildings.js`: the prototype’s House_1, House_3 workshop and House_2 designs, matching finishing reveal/city appearance, and supported garden terraces.
-- `src/integrated.css`, `src/{scene,scenery,opening-scene,config,blueprints}.js`: coordinated visual presentation. Numeric gameplay rules and blueprint requirements are preserved.
-- `index.html`, Vite/package/Playwright configuration: independent entry and workflow.
+| Area | Main files | Detailed documentation |
+| --- | --- | --- |
+| App lifecycle, scenes and input | `src/main.js`, `src/scene.js`, `src/ui.js`, `src/opening.js`, `src/tutorial.js` | [Architecture](docs/ARCHITECTURE.md), [UI/UX specification](docs/UI-UX-SPEC.md) |
+| Stacking engine and physics | `src/game.js`, `src/world.js`, `src/physics.js`, `src/movement.js`, `src/camera.js` | [Stacking design](docs/STACKING-DESIGN.md) |
+| Contracts, economy and grading | `src/contract.js`, `src/blueprints.js`, `src/config.js` | [Contracts and economy](docs/CONTRACTS-ECONOMY.md) |
+| City grid, placement and display | `city/state.js`, `city/world.js`, `src/home.js` | [City design](docs/CITY-DESIGN.md) |
+| Saves and settings | `shared/store.js`, `shared/settings.js` | [Persistence design](docs/PERSISTENCE-DESIGN.md) |
+| Village models, reveal and wear | `src/village-buildings.js`, `src/building-wear.js`, `src/wear-config.js` | [Visual design](docs/VISUAL-DESIGN.md) |
+| Future features | No runtime code | [Future feature designs](docs/FUTURE-FEATURES.md) |
+| Tests and metrics | `tests/`, `src/analytics.js` | [Verification](docs/VERIFICATION.md), [Analytics](docs/ANALYTICS.md) |
 
-## Assets
+The code uses vanilla JavaScript modules, Three.js r128 for both 3D scenes, Vite for builds, Node's test runner for logic, and Playwright for browser flows. `index.html` is the app entry point. `src/styles.css` is the base presentation layer and `src/integrated.css` styles the integrated city and story. `public/models/` holds the runtime models and licenses. `dist/` is generated output.
 
-Retains the original compressed Quaternius scenery library for vegetation and environmental assets. The selected Medieval Village MegaKit balcony railing is fitted to garden edges. Supplied pack licenses and original project license are included. See `public/models/` and `public/models/city/`. As requested in the visual revision, completed architecture uses the prototype’s distinct village models by contract type, scaled to the completed build’s footprint. Stacking remains the only construction and grading mechanism; there is no house purchase catalog. Ponds reuse the prototype's custom Three.js r128-compatible animated turquoise shader, with stylized sky reflection. The supplied newer Three.js shader demo was not imported as an incompatible dependency.
+## Change workflow
 
-## Scope and limitations
+Read the subsystem document, change its owning source file, update the relevant UI or design spec when behavior changes, and run the matching Node and browser tests. The `asterra-integrated-v1` save schema is version 1, so changes to saved fields need a backward compatibility check. Reference checksums and the parent stacking game are historical baselines.
 
-Three original contracts; no endless progression, passive income, demolition or building relocation. Bridges span one water hex. Gardens occupy supported flat terrace annexes; they do not place planters on sloping roofs. Fish and geometric inhabitants are decorative animations rather than simulation. Saves are local to this browser/origin; unfinished piece-by-piece attempts do not resume. Water uses stylized reflection rather than screen-space or planar scene reflections. No cloud save or public hosting.
+## Limits and design intent
 
-See [verification](docs/VERIFICATION.md) for tested flows, economy results and reference preservation.
-
-## Player settings
-
-Open Settings from the city, stacking gear button or pause menu. Save a contractor name, remap the nine stacking actions, toggle sound effects, and adjust stacking camera sensitivity. Duplicate bindings are rejected; Escape remains a fixed menu/pause key. Defaults can be restored. Settings share the existing browser save and old saves receive defaults without resetting the city.
+The current city is a finite three-contract neighborhood. Bridges cross one pond hex. Rooftop gardens use terrace structures. Wear is cosmetic. [Future feature designs](docs/FUTURE-FEATURES.md) separate proposed behavior from implemented behavior. See [verification history](docs/VERIFICATION.md) and [wear evidence](docs/WEAR-PHASE-1.md).

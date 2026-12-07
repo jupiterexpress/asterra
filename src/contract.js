@@ -128,6 +128,7 @@ export const Contract = {
     const R = CFG.reward, bonus = R.contractBonus[this.index] ?? 1;
     const reward = complete ? Math.round(this.plan.cells.length * (R.perCell[grade] ?? 0) * bonus) : 0;
     this.result = { complete, density, grade, reward, cells, why: this.why || why };
+    // Persist the pending verdict before animation; a reload can commit it once.
     if(complete)Store.queueResult(this.index,this.result);
     this.why = '';
     Analytics.track(complete ? 'contract_completed' : 'contract_failed', { contract: this.index + 1, grade: this.result.grade, reward: this.result.reward, density_pct: Math.round(density * 100), why: this.result.why || 'filled' });
