@@ -42,3 +42,5 @@ body.integrated-hub #scene,body.integrated-hub .hud-top,body.integrated-hub #act
 
 #buildingBubble{transform:translate(-50%,-50%)}#buildingActions{position:absolute;top:0;left:calc(100% + 8px);margin:0}
 #buildingBubble.menu-left #buildingActions{left:auto;right:calc(100% + 8px)}
+#hubDaily{margin-top:1rem;padding-top:1rem;border-top:1px solid #d9deba36}
+#hubDaily button{width:100%}

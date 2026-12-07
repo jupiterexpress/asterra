@@ -100,3 +100,63 @@ test('nearest building uses axial distance and lower-grade tie rule', () => {
   city.tiles['-1,0'] = {q: -1, r: 0, kind: 'building', grade: 'D'};
   assert.equal(nearestBuildingGrade(city, {q: 0, r: 0}), 'D');
 });
+
+import {dailyBlueprint,pacificDate,nextPacificMidnight} from '../src/blueprints.js';
+
+test('Pacific midnight follows both daylight saving transitions',()=>{
+ for(const [start,end] of [['2026-03-08T08:00Z','2026-03-09T07:00Z'],['2026-11-01T07:00Z','2026-11-02T08:00Z']]){
+  const midnight=nextPacificMidnight(Date.parse(start));
+  assert.equal(midnight,Date.parse(end));
+  assert.notEqual(pacificDate(midnight-1),pacificDate(midnight));
+ }
+});
+
+test('daily blueprints repeat by date and have distinct connected shapes throughout the year',()=>{
+ const shapes=new Set();
+ for(let i=0;i<365;i++){
+  const date=new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10);
+  const plan=dailyBlueprint(date);
+  assert.deepEqual(plan,dailyBlueprint(date));
+  assert.ok(plan.cells.length>=24 && plan.cells.length<=28);
+  assert.ok(plan.goal>=.65 && plan.goal<=.70);
+  assert.ok([3,4].includes(plan.w) && [3,4].includes(plan.d));
+  assert.ok(plan.heights.flat().every(h=>Number.isInteger(h)&&h>=0&&h<=3));
+  const columns=new Set(plan.columns.map(([x,z])=>key(x,z)));
+  const queue=[plan.columns[0]];
+  for(const [x,z] of queue){
+   if(!columns.delete(key(x,z)))continue;
+   queue.push([x+1,z],[x-1,z],[x,z+1],[x,z-1]);
+  }
+  assert.equal(columns.size,0);
+  shapes.add(JSON.stringify(plan.heights));
+ }
+ assert.equal(shapes.size,365);
+});
+
+test('daily rewards recover once, pay improvements and reset for a new date in legacy saves',()=>{
+ const storage=memory();
+ let store=createStore(storage);
+ const legacy=structuredClone(store.data);
+ delete legacy.daily;
+ storage.setItem(SAVE_KEY,JSON.stringify(legacy));
+ store=createStore(storage);
+ assert.deepEqual(store.data.daily,{date:null,bestGrade:null,rewardPaid:0});
+ const date='2026-12-08',initial=store.data.coins;
+ assert.equal(store.reserveDaily(date),false);
+ store.data.completed[0]={grade:'B'};
+ for(const [day,grade,reward,balance] of [[date,'B',2100,2100],[date,'A',3300,3300],[date,'C',1200,3300],['2026-12-09','C',1200,4500]]){
+  assert.ok(store.reserveDaily(day));
+  store.queueResult('daily',{complete:true,grade,reward});
+  store=createStore(storage);
+  store.recover();store.recover();
+  assert.equal(store.data.coins,initial+balance);
+  assert.equal(store.data.daily.bestGrade,day===date && balance===3300?'A':grade);
+ }
+});
+
+test('daily blueprint diagram renders one isometric group of three faces per cell',async()=>{
+ const {voxelSVG}=await import('../src/blueprints.js');
+ const plan=dailyBlueprint('2026-12-08'), diagram=voxelSVG(plan.cells);
+ assert.equal(diagram.match(/<path /g).length,3*plan.cells.length);
+ assert.doesNotMatch(diagram,/NaN|Infinity/);
+});

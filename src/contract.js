@@ -5,7 +5,7 @@ import { CFG } from './config.js';
 import { S } from './state.js';
 import { World } from './world.js';
 import { scene } from './scene.js';
-import { CONTRACTS, voxelSVG } from './blueprints.js';
+import { CONTRACTS, dailyBlueprint, voxelSVG } from './blueprints.js';
 import { makeBuilding, exterior } from './building.js';
 import { AudioFX } from './audio.js';
 import { Analytics } from './analytics.js';
@@ -20,7 +20,7 @@ export const Contract = {
   get nextIndex(){return Store.data.nextIndex;},set nextIndex(v){Store.data.nextIndex=v;},
   get completed(){return Store.data.completed;},set completed(v){Store.data.completed=v;},
   run: { quick: 0, penalty: 0 }, building: null, finishRequested: false, result: null, revealTime: 0,
-  get plan() { return CONTRACTS[this.index]; },
+  get plan() { return this.index === 'daily' ? this.dailyPlan : CONTRACTS[this.index]; },
   init(api) {
     this.api = api;
     $('contractAccept').addEventListener('click', () => this.start());
@@ -32,7 +32,7 @@ export const Contract = {
   },
   // The one coin balance: building rewards, quick-placement earnings and slow-placement charges all land here.
   addCoins(amount, reason, kind) {
-    if(kind && (!this.active || this.completed[this.index] || !Store.begin(this.index)))return 0;
+    if(kind && (this.index === 'daily' || !this.active || this.completed[this.index] || !Store.begin(this.index)))return 0;
     const n = Math.round(amount); if (!n) return 0;
     const before = this.coins;
     this.coins = CFG.tileValue.allowNegativeBalance ? this.coins + n : Math.max(0, this.coins + n);
@@ -57,6 +57,7 @@ export const Contract = {
   },
   start() {
     if(!Store.begin(this.index)){this.api.home?.({mode:'contracts'});return;}
+    if(this.index==='daily')this.dailyPlan=dailyBlueprint(Store.data.activeRun.date);
     Store.restart();
     const index = this.index;
     this.api.leaveHome?.(); this.api.reset(); this.index = index;
@@ -68,9 +69,10 @@ export const Contract = {
     this.active = true; this.paid = false; this.result = null; this.finishRequested = false;
     $('againBtn').hidden=false;
     $('contractBrief').hidden = true; $('contractHUD').hidden = false;
-    $('contractName').textContent = `${this.index+1} / 3 · ${p.short}`; $('hint').classList.add('gone');
+    $('contractName').textContent = `${index==='daily' ? p.short : (index+1)+' / 3 · '+p.short}`; $('hint').classList.add('gone');
     document.body.classList.add('contract-playing'); this.makeGuide(); this.update();
-    Analytics.track('contract_started', { contract: index + 1 });
+    if(index==='daily')Analytics.track('daily_contract_started',{date:p.date});
+    else Analytics.track('contract_started', { contract: index + 1 });
   },
   makeGuide() {
     const { geometry } = exterior(this.plan.cells);
@@ -128,14 +130,18 @@ export const Contract = {
     // Extra volume never inflates density. Perfect points never enter this score.
     const density = filled / (this.plan.cells.length + cells.length - filled), complete = this.ready();
     const grade = density >= .95 ? 'A+' : density >= .85 ? 'A' : density >= .75 ? 'B' : density >= .65 ? 'C' : 'D';
-    const R = CFG.reward, bonus = R.contractBonus[this.index] ?? 1;
+    const R = CFG.reward, bonus = this.index === 'daily' ? R.dailyBonus : R.contractBonus[this.index] ?? 1;
     const reward = complete ? Math.round(this.plan.cells.length * (R.perCell[grade] ?? 0) * bonus) : 0;
     const rebuild=!!Store.data.activeRun?.rebuild,old=Store.data.completed[this.index];
-    const payout=rebuild?(GRADE_ORDER.indexOf(grade)>GRADE_ORDER.indexOf(old.grade)?Math.max(0,reward-(old.reward||0)):0):reward;
+    const payout=this.index==='daily' ? Store.dailyPayout(grade,reward) : rebuild?(GRADE_ORDER.indexOf(grade)>GRADE_ORDER.indexOf(old.grade)?Math.max(0,reward-(old.reward||0)):0):reward;
     this.result = { complete, density, grade, reward, payout, rebuild, oldGrade:old?.grade, cells, why: this.why || why };
     if(complete)Store.queueResult(this.index,this.result);
     this.why = '';
-    Analytics.track(complete ? 'contract_completed' : 'contract_failed', { contract: this.index + 1, grade: this.result.grade, reward: this.result.reward, density_pct: Math.round(density * 100), why: this.result.why || 'filled' });
+    if(this.index==='daily'){
+      const props={date:this.plan.date,grade,density_pct:Math.round(density*100),why:this.result.why || 'filled'};
+      if(complete)props.reward=payout;
+      Analytics.track(complete?'daily_contract_completed':'daily_contract_failed',props);
+    } else Analytics.track(complete ? 'contract_completed' : 'contract_failed', { contract: this.index + 1, grade: this.result.grade, reward: this.result.reward, density_pct: Math.round(density * 100), why: this.result.why || 'filled' });
     $('controls').hidden = true; $('finishBuild').hidden = true; guide.visible = false;
     if (!complete) { this.showResults(); return; }
     this.building = makeBuilding(cells, this.plan, {grade,animated:!reducedMotion()}); scene.add(this.building.group);
@@ -171,6 +177,7 @@ export const Contract = {
     document.body.classList.remove('building-reveal'); document.body.classList.add('contract-results');
     $('endTitle').textContent = r.complete ? this.plan.name : 'LET’S TRY THAT AGAIN';
     $('endSub').textContent = r.complete ? r.why === 'blocked' ? 'No tile can fit the last gaps, so the building is finished. Drag to admire it.' : 'A place for Asterra to call home. Drag to admire your building.' : `${r.why === 'strikes' ? 'Three missed placements.' : r.why === 'blocked' ? 'No tile can reach the last gaps.' : 'All tiles used.'} Fill the blueprint to finish this contract.`;
+    if(r.complete&&this.index==='daily')$('endSub').textContent='Daily complete · Best grade today: '+Store.data.daily.bestGrade;
     if(r.complete&&r.rebuild)$('endSub').textContent=(r.payout>0?`Improved from ${r.oldGrade} to ${r.grade}. Only the reward difference is paid.`:`Your grade ${Store.data.completed[this.index].grade} building is kept. No additional reward this time.`);
     const run = this.run, total = run.quick + run.penalty + (r.complete ? (r.payout??r.reward) : 0), sg = n => (n > 0 ? '+ ' : n < 0 ? '\u2212 ' : '') + Math.abs(n).toLocaleString() + ' ◈';
     r.breakdown = { quick: run.quick, density: r.complete ? (r.payout??r.reward) : 0, penalty: run.penalty, total };

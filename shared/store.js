@@ -4,10 +4,11 @@ import {defaultSettings,normalizeSettings} from './settings.js';
 // Version 1 is the storage contract. Optional grade-era fields are read with defaults
 // so a city saved before building actions still loads without migration.
 export const SAVE_KEY='asterra-integrated-v1';
-export function freshSave(){const city=initialState();return {version:1,coins:city.money,nextIndex:0,completed:[],city,profile:{name:'',opening:false,tutorial:false},settings:defaultSettings(),activeRun:null};}
+const emptyDaily = (date = null) => ({date, bestGrade:null, rewardPaid:0});
+export function freshSave(){const city=initialState();return {version:1,coins:city.money,nextIndex:0,completed:[],city,profile:{name:'',opening:false,tutorial:false},settings:defaultSettings(),daily:emptyDaily(),activeRun:null};}
 export function createStore(storage){
  let data=freshSave(),warning='';
- try{const raw=storage?.getItem(SAVE_KEY);if(raw){const saved=JSON.parse(raw);if(saved.version!==1||!saved.city?.tiles||!Array.isArray(saved.completed)||!Number.isFinite(saved.coins))throw Error('Invalid save');data=saved;data.settings=normalizeSettings(saved.settings);}}catch{warning='The saved game could not be read. This session starts fresh; export or reset before replacing the old save.';}
+ try{const raw=storage?.getItem(SAVE_KEY);if(raw){const saved=JSON.parse(raw);if(saved.version!==1||!saved.city?.tiles||!Array.isArray(saved.completed)||!Number.isFinite(saved.coins))throw Error('Invalid save');data=saved;data.daily ??= emptyDaily();data.settings=normalizeSettings(saved.settings);}}catch{warning='The saved game could not be read. This session starts fresh; export or reset before replacing the old save.';}
  const store={
   get data(){return data;},get warning(){return warning;},
   save(){data.city.money=data.coins;try{if(!warning)storage?.setItem(SAVE_KEY,JSON.stringify(data));}catch{warning='Saving is unavailable. Keep this tab open to retain this session.';}},
@@ -32,11 +33,31 @@ export function createStore(storage){
    data.coins-=fee;done.rebuilds=(done.rebuilds||0)+1;
    data.activeRun={index,q:done.site[0],r:done.site[1],baseline:data.coins,rebuild:true,oldGrade:done.grade};this.save();return null;
   },
+  dailyFor(date){
+   if(data.daily.date !== date){data.daily=emptyDaily(date);this.save();}
+   return data.daily;
+  },
+  reserveDaily(date){
+   if(!data.completed[0] || data.activeRun)return false;
+   this.dailyFor(date);
+   data.activeRun={index:'daily',date};this.save();return true;
+  },
+  dailyPayout(grade,reward){
+   const daily=data.daily;
+   return GRADE_ORDER.indexOf(grade)>GRADE_ORDER.indexOf(daily.bestGrade)
+    ? Math.max(0,reward-daily.rewardPaid) : 0;
+  },
   begin(index){return !!data.activeRun&&data.activeRun.index===index&&(!data.completed[index]||data.activeRun.rebuild);},
   addCoins(amount){data.coins=Math.max(0,data.coins+Math.round(amount));this.save();},
   queueResult(index,result){if(data.activeRun?.index===index&&result.complete){data.activeRun.result=structuredClone(result);this.save();}},
   complete(index,result){
    const run=data.activeRun;if(!run||run.index!==index||!result.complete)return false;
+   if(index==='daily'){
+    if(run.date!==data.daily.date)return false;
+    const paid=this.dailyPayout(result.grade,result.reward);
+    if(paid>0){data.daily.bestGrade=result.grade;data.daily.rewardPaid+=paid;}
+    data.coins+=paid;data.activeRun=null;this.save();return true;
+   }
    if(run.rebuild){
     const done=data.completed[index],tile=data.city.tiles[key(run.q,run.r)];if(!done||tile?.kind!=='building')return false;
     const improves=GRADE_ORDER.indexOf(result.grade)>GRADE_ORDER.indexOf(done.grade);

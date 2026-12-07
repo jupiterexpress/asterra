@@ -1,7 +1,7 @@
 import {GRADE_COLORS} from './wear-config.js';
 import {S} from './state.js';
 import {Contract} from './contract.js';
-import {CONTRACTS,voxelSVG} from './blueprints.js';
+import {CONTRACTS,voxelSVG,dailyBlueprint,pacificDate,nextPacificMidnight} from './blueprints.js';
 import {CFG} from './config.js';
 import {Tutorial} from './tutorial.js';
 import {Store} from '../shared/store.js';
@@ -17,6 +17,11 @@ export const Home={
  get active(){return !$('cityHub').hidden;},
  init(api){
   this.api=api;
+  $('dailyStart').onclick=()=>{
+   this.updateDaily();
+   if(!Store.reserveDaily(this.dailyDate))return;
+   Contract.index='daily';Contract.start();
+  };
   const bubble=document.createElement('div');bubble.id='buildingBubble';bubble.hidden=true;bubble.innerHTML='<button id="buildingGrade" aria-label="Building actions"></button><div id="buildingActions" hidden><button data-building-action="move">Move</button><button data-building-action="rotate">Rotate</button><button data-building-action="rebuild">Rebuild</button><button data-building-action="close">Close</button></div>';$('cityHub').append(bubble);
   $('buildingGrade').onclick=()=>{$('buildingActions').hidden=!$('buildingActions').hidden;};
   bubble.querySelectorAll('[data-building-action]').forEach(b=>b.onclick=()=>this.buildingAction(b.dataset.buildingAction));
@@ -76,7 +81,23 @@ export const Home={
  },
  error(target){if(!target)return null;const {q,r}=target;return ['site','move'].includes(this.mode)?(siteError(Store.data.city,q,r)||(isLanding(Store.data.city,q,r)?'This is a bridge landing. Choose another vacant hex.':null)):validate(Store.data.city,this.tool,q,r,this.rotation);},
  preview(){const target=this.selected||this.hover;this.world?.preview(this.mode==='move'?'move':this.mode==='site'?'site':this.tool,target?.q,target?.r,this.rotation,!!target&&!this.error(target),this.mode==='move'?Store.data.city.tiles[key(...Store.data.completed[this.buildingTarget].site)]:undefined);},
+ updateDaily(){
+  const visible=this.mode==='contracts' && !!Store.data.completed[0];
+  $('hubDaily').hidden=!visible;
+  if(!visible)return;
+  const now=Date.now(),date=pacificDate(now);
+  if(date!==this.dailyDate){
+   this.dailyDate=date;this.dailyPlan=dailyBlueprint(date);this.midnight=nextPacificMidnight(now);
+  }
+  const plan=this.dailyPlan,daily=Store.dailyFor(date);
+  const reward=grade=>Math.round(plan.cells.length*CFG.reward.perCell[grade]*CFG.reward.dailyBonus);
+  $('dailyName').textContent=plan.short;
+  $('dailyDetails').textContent=reward('D')+'–'+reward('A+')+' coins · Best today: '+(daily.bestGrade || 'Unplayed');
+  const seconds=Math.ceil((this.midnight-now)/1000);
+  $('dailyClock').textContent='New blueprint in '+[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+ },
  render(){
+  this.updateDaily();
   this.world?.framing(this.mode);
   const d=Store.data;d.city.money=d.coins;$('hubMoney').textContent=d.coins.toLocaleString();$('hubProgress').textContent=`${d.nextIndex} / ${CONTRACTS.length} BUILT`;
   $('hubGreeting').textContent=d.profile.name?`Welcome home, ${d.profile.name}.`:'A place to begin again.';
@@ -105,5 +126,5 @@ export const Home={
   else {const result=Store.buy(this.tool,q,r,this.rotation);if(!result.ok){this.message(result.error);return;}Analytics.track('shop_purchase',{item:this.tool});this.world.rebuild(Store.data.city);this.selected=null;this.hover=null;this.render();this.message(`${catalog[this.tool].name} placed · ${catalog[this.tool].price.toLocaleString()} coins spent · saved.`);}
  },
  cancel(){this.selected=null;this.hover=null;this.render();this.message('Preview cancelled. No coins spent.');},
- tick(dt){if(!this.world)return;const now=performance.now();const elapsed=this.lastFrame?Math.min((now-this.lastFrame)/1000,1):0;this.lastFrame=now;if(!document.hidden)Store.data.city.elapsed+=elapsed;this.positionBubble();this.world.tick(matchMedia('(prefers-reduced-motion: reduce)').matches?0:Store.data.city.elapsed);this.clock+=dt;if(this.clock>1){this.clock=0;const c=this.world.counts();$('hubLife').textContent=`${Object.keys(Store.data.city.tiles).length} hexes · ${c.residents} neighbors · ${c.fish} pond fish`;if($('hubMoney').textContent!==Store.data.coins.toLocaleString())this.render();}},
+ tick(dt){if(!this.world)return;const now=performance.now();const elapsed=this.lastFrame?Math.min((now-this.lastFrame)/1000,1):0;this.lastFrame=now;if(!document.hidden)Store.data.city.elapsed+=elapsed;this.positionBubble();this.world.tick(matchMedia('(prefers-reduced-motion: reduce)').matches?0:Store.data.city.elapsed);this.clock+=dt;if(this.clock>1){this.clock=0;this.updateDaily();const c=this.world.counts();$('hubLife').textContent=`${Object.keys(Store.data.city.tiles).length} hexes · ${c.residents} neighbors · ${c.fish} pond fish`;if($('hubMoney').textContent!==Store.data.coins.toLocaleString())this.render();}},
 };

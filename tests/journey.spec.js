@@ -35,3 +35,37 @@ test('fresh story to tutorial, contract, persistent city and meaningful purchase
  const afterReload=await page.evaluate(()=>ASTERRA.save);expect(afterReload.coins).toBe(beforeReload.coins);expect(afterReload.completed).toEqual(beforeReload.completed);expect(afterReload.city.tiles).toEqual(beforeReload.city.tiles);
  expect(await page.evaluate(()=>Object.keys(localStorage))).toEqual(['asterra-integrated-v1']);expect(errors).toEqual([]);
 });
+
+test('Lantern House unlocks a daily stage with its own saved reward',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-08T18:00:00Z'));
+ await page.goto('/');
+ const save=await page.evaluate(()=>ASTERRA.save);
+ save.profile.tutorial=true;
+ await page.addInitScript(s=>localStorage.setItem('asterra-integrated-v1',JSON.stringify(s)),save);
+ await page.reload();
+ await page.evaluate(()=>{STACKER.CFG.seed=37;});
+ await page.locator('#hub-contracts').click();
+ await expect(page.locator('#hubDaily')).toBeHidden();
+ await expect(page.locator('#hubLoading')).toBeHidden();
+ await page.locator('#hubChooseSite').click();
+ await plot(page,0,1);
+ await page.locator('#hubConfirm').click();
+ expect((await page.evaluate(solveContract)).result.complete).toBe(true);
+ await page.locator('#nextContract').click();
+ await page.locator('#hub-contracts').click();
+ await expect(page.locator('#dailyDetails')).toContainText('Unplayed');
+ await page.setViewportSize({width:390,height:844});
+ await page.locator('#dailyStart').scrollIntoViewIfNeeded();
+ await expect(page.locator('#dailyStart')).toBeInViewport();
+ const before=await page.evaluate(()=>ASTERRA.save);
+ await page.locator('#dailyStart').click();
+ await expect(page.locator('#contractName')).toContainText('Dec 8');
+ const {result}=await page.evaluate(solveContract);
+ expect(result.complete).toBe(true);
+ await page.locator('#nextContract').click();
+ const after=await page.evaluate(()=>ASTERRA.save);
+ expect(after.daily).toEqual({date:'2026-12-08',bestGrade:result.grade,rewardPaid:result.reward});
+ expect(after.coins).toBe(before.coins+result.reward);
+ expect(after.completed).toEqual(before.completed);
+ expect(after.city.tiles).toEqual(before.city.tiles);
+});
