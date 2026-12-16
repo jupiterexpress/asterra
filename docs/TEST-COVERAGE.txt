@@ -1,0 +1,44 @@
+✔ hex coordinates have six distinct neighbors and symmetric world positions (2.195958ms)
+✔ validation handles grid bounds, reservation, terrain and bridge orientation (0.546458ms)
+✔ invalid and unaffordable purchases are atomic across reload (0.86125ms)
+✔ completed house connects to an existing road and retains its cells on reload (0.549209ms)
+✔ malformed legacy saves fail safely and valid saves migrate settings (0.218166ms)
+✔ settings reject duplicate keys and clamp corrupt camera sensitivity (0.922583ms)
+✔ nearest building uses axial distance and lower-grade tie rule (0.183167ms)
+✔ no prefab purchases, meaningful configurable prices and atomic validation (23.851375ms)
+✔ bridge accepts empty opposite landings and protects them from buildings and ponds (0.8015ms)
+✔ completion commits building cells, site, reward and unlock once across reload (1.6295ms)
+✔ gardens require actual completed roofs, detect duplicates, and survive reload (0.383167ms)
+✔ exiting releases a reserved site, preserves earned tile coins, and reset is isolated (0.202667ms)
+✔ settings migration preserves remapped keys and old city saves (0.737208ms)
+✔ A+ and A stay pristine; B starts wear (0.287917ms)
+✔ rebuild retains better grades, pays difference once, charges only later attempts (1.306042ms)
+✔ move and rotate persist, reject occupied hexes, and keep grade/cells/garden (0.322791ms)
+✔ old completed saves rebuild for free; abandoning keeps original building (0.203792ms)
+✔ placeholder wear values are read-only and unknown legacy grades are clean (2.794834ms)
+✔ nearest completed building uses axial distance, not world or array order (0.379333ms)
+✔ equal-distance lower-grade tie is deterministic and no building is clean (0.191084ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1409.881959
+ℹ start of coverage report
+ℹ ----------------------------------------------------------------
+ℹ file            | line % | branch % | funcs % | uncovered lines
+ℹ ----------------------------------------------------------------
+ℹ city            |        |          |         | 
+ℹ  state.js       | 100.00 |    90.12 |  100.00 | 
+ℹ shared          |        |          |         | 
+ℹ  settings.js    | 100.00 |    90.00 |  100.00 | 
+ℹ  store.js       | 100.00 |    83.08 |   85.00 | 
+ℹ src             |        |          |         | 
+ℹ  blueprints.js  |  75.00 |   100.00 |   80.00 | 31-40
+ℹ  wear-config.js | 100.00 |    90.91 |  100.00 | 
+ℹ ----------------------------------------------------------------
+ℹ all files       |  95.12 |    88.27 |   92.98 | 
+ℹ ----------------------------------------------------------------
+ℹ end of coverage report

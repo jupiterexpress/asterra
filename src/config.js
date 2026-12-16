@@ -28,7 +28,7 @@ export const CFG = {
   tileValue: { start: 100, drainPerSec: 10, expireAt: -50, allowNegativeBalance: false },
   // Contract reward = blueprint cells x coins-per-cell for the density grade x the contract's difficulty bonus.
   // Sized so a top grade is worth well more than the most a run of quick placements can pay (tiles x tileValue.start).
-  reward: { perCell: { 'A+': 150, A: 110, B: 70, C: 40, D: 15 }, contractBonus: [1, 1.2, 1.4] },
+  reward: { perCell: { 'A+': 150, A: 110, B: 70, C: 40, D: 15 }, dailyBonus: 1.2, contractBonus: [1, 1.2, 1.4] },
   camera: {
     yaw: 0.72, pitch: 0.52, dist: 14,
     pitchMin: 0.14, pitchMax: 1.12,

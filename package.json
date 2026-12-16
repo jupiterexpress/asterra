@@ -9,7 +9,10 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4190 --strictPort",
     "test:state": "node --test tests/state.test.js",
-    "test:browser": "npm run build && playwright test"
+    "test:browser": "npm run build && playwright test",
+    "test:unit": "node --test tests/state.test.js tests/quality.test.js tests/wear/wear.test.js",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='city/state.js' --test-coverage-include='shared/*.js' --test-coverage-include='src/wear-config.js' --test-coverage-include='src/blueprints.js' tests/state.test.js tests/quality.test.js tests/wear/wear.test.js",
+    "test:all": "npm run test:unit && npm run test:browser"
   },
   "dependencies": {
     "@capacitor/core": "^8.5.2",

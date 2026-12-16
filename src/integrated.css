@@ -25,3 +25,123 @@ body.integrated-hub #scene,body.integrated-hub .hud-top,body.integrated-hub #act
 #sheet header{align-items:center;border-bottom:1px solid #bbd2b742;padding-bottom:13px;margin-bottom:16px}#sheet h2{font:700 30px var(--display);color:#f4edce}#sheet h3{font:600 13px var(--mono);color:#ecc789;letter-spacing:.15em;margin:18px 0 10px}#sheet p{font:13px/1.5 var(--mono);color:#bed2c2;max-width:none}#sheet label{display:block;font:600 17px var(--display);margin:9px 0 5px}#sheet .settings-layout{display:grid;grid-template-columns:1fr 1.1fr;gap:28px}#sheet input[type=text],#sheet input:not([type]){min-width:0;background:#294c4c;color:#fff5d9;border:1px solid #b7ceae68;border-radius:7px;padding:9px;font:16px var(--display)}#sheet input[type=range]{width:80%;accent-color:#e9bf7c}#sheet input[type=checkbox]{accent-color:#e9bf7c}#sheet .setting-check{display:flex;align-items:center;gap:9px}#sheet .setting-name-row{display:flex;gap:8px}#sheet .setting-name-row input{flex:1;width:150px}#sheet button:not(.close){padding:8px 11px;background:#2a5252;color:#f4edce;border:1px solid #b7ceae68;border-radius:7px;font:600 15px var(--display);cursor:pointer}#sheet button:hover{border-color:#e9bf7c}#settingKeys{display:grid;grid-template-columns:1fr 1fr;gap:7px}#settingKeys button{display:flex;justify-content:space-between;gap:8px;text-align:left}#settingKeys kbd{color:#ebc384}#settingKeys button.capturing{border-color:#ebc384;background:#426559}#settingsMessage{min-height:24px;margin-top:15px!important;color:#ebc384!important}
 @media(max-width:700px){#sheet .settings-layout{grid-template-columns:1fr}#sheet{max-height:90vh;padding:16px}#settingKeys{grid-template-columns:1fr 1fr}}
 #settingCamera{width:calc(100% - 60px)!important;vertical-align:middle}#settingCameraValue{display:inline-block;width:48px;text-align:right;color:#ebc384;font:12px var(--mono)}
+
+/* Readable hub and building actions. */
+.city-welcome{padding:22px;border-radius:18px;background:linear-gradient(100deg,rgba(12,40,44,.88),rgba(12,40,44,.65));max-width:315px;box-shadow:0 12px 40px #102d3333;backdrop-filter:blur(5px)}
+#buildingBubble{position:absolute;transform:translate(-50%,-100%);z-index:25;text-align:center;pointer-events:auto}
+#cityHub #buildingGrade{width:52px;height:52px;border-radius:50%;padding:0;background:#17383bd9;font-size:25px;box-shadow:0 4px 20px #102a3266}
+#buildingActions{display:grid;gap:5px;padding:8px;margin-top:6px;border-radius:12px;background:#123438ed;min-width:150px}
+#buildingActions[hidden]{display:none}.grade-line{font:500 18px/1.35 var(--display);color:#cbd5bd;max-width:440px;margin:12px auto}
+@media(max-width:600px){
+ .city-header{top:15px;left:14px;right:14px;gap:8px}.city-brand{font-size:22px;letter-spacing:3px}.city-wallet{padding:10px;gap:6px}.city-wallet strong{font-size:18px}.city-wallet small{display:none}
+ .city-nav{top:80px;left:14px;right:14px;gap:5px}#cityHub .city-nav button{font-size:15px;padding:8px;flex:1}
+ .city-welcome{top:134px;left:14px;max-width:calc(100% - 28px);width:calc(100% - 28px);padding:14px}#cityHub h1{font-size:29px;margin:8px 0}.city-welcome .next-contract{margin-top:12px;padding-top:10px}#cityHub .next-contract h2{font-size:20px;margin:7px 0!important}.city-welcome .city-eyebrow{font-size:8px}
+ .city-footer{left:10px;right:10px;bottom:10px}.city-footer>div{width:100%;flex-wrap:wrap}#cityHub .city-footer button{flex:1;font-size:12px;padding:6px}
+ #hubMessage{bottom:60px;width:94%;font-size:13px;padding:8px;max-height:54px;overflow:hidden}.city-placement{left:50%;width:calc(100% - 28px);bottom:125px}.city-panel{top:134px;right:14px;width:calc(100% - 28px);max-height:calc(100% - 260px)}
+}
+
+#buildingBubble{transform:translate(-50%,-50%)}#buildingActions{position:absolute;top:0;left:calc(100% + 8px);margin:0}
+#buildingBubble.menu-left #buildingActions{left:auto;right:calc(100% + 8px)}
+#hubDaily{margin:8px 0 16px;padding:12px;border:1px solid #ebbf7c88;border-radius:10px;background:#294b4b}
+#cityHub #hubDaily h2{margin:5px 0;font-size:23px}
+#cityHub #hubDaily p{margin:4px 0;font-size:16px}
+#hubDaily button{margin-top:8px}
+#hubOverview:has(#hubDaily:not([hidden]))>p{display:none}
+#hubDaily button{width:100%}
+:root{--glass:#30382f;--ink:#10170f;--paper:#f1eadb;--muted:#c0bbae;--accent:#738568;--accent-dark:#515f48;--amber:#d0b57a;--good:#a4b693;--bad:#d59b87}
+#cityHub .city-panel,.city-welcome,.city-placement,#sheet,.end-card,.power-sheet,.tutorial-card,.pause-card,#hubLoading,#hubResetDialog,#buildingActions,#hubMessage{background:#30382f;color:#f1eadb;box-shadow:0 4px 14px #15201833;backdrop-filter:none;border-color:#68705d}
+#cityHub button,#sheet button:not(.close){background:#414b3b;color:#f1eadb;border-color:#68705d}
+#cityHub .city-primary,.story-primary,.tutorial-primary,.btn.place,.btn.resume{background:#a4b693;color:#10170f;box-shadow:none}
+#cityHub #hubResetConfirm{background:#9b5141;color:#fff}
+#hubDaily,#hubBlueprint,.tutorial-demo .demo-stage{background:transparent;border:0}
+#hubDaily{padding:0 0 12px}
+#hubMessage:empty,.contract-playing #dayLabel{display:none}
+.end-grid .density-grade{grid-column:1/-1}
+#sheet p,.opening-copy p,#cityHub p,.grade-line,.power-sheet p,.tutorial-card p{font:400 16px/1.45 system-ui,sans-serif;color:#f1eadb}
+.city-eyebrow,#sheet h3,.tutorial-kicker{letter-spacing:.02em;font-size:14px;color:#c0bbae}
+.opening h1{font-size:clamp(28px,4vw,36px);text-transform:none}
+.toast,.coin-pop,.build-reveal{text-shadow:none!important}
+.meter.full .seg{background:#a4b693;animation:none}
+
+/* Shared interface surfaces. The canvas and its backdrop keep the original scene colors. */
+#cityHub .city-footer button,
+.pause-card .btn:not(.resume),
+.power-option,
+.tile-option,
+.tutorial-demo,
+#sheet .setting-name-row input {
+  background: #414b3b;
+  border-color: #68705d;
+  color: var(--paper);
+}
+.city-wallet, .coin-chip, .contract-playing .contract-hud, #cityHub #buildingGrade {
+  background: var(--glass);
+  border-color: #68705d;
+}
+#cityHub button[aria-pressed=true],
+#cityHub button.chosen,
+#sheet #settingKeys button.capturing {
+  background: #515f48;
+  border-color: #a4b693 !important;
+}
+#cityHub .city-primary:hover,
+.story-primary:hover {
+  background: #becbad;
+  color: var(--ink);
+}
+#cityHub #hubResetConfirm:hover { background: #884434; color: #fff; }
+#cityHub #hubResetDialog::backdrop { background: #151a15bb; }
+#hubLoading { align-content: center; justify-items: center; gap: 12px; }
+.city-wallet small { display: inline; font-size: 13px; color: var(--muted); }
+.coin-chip small { color: var(--muted); }
+.city-brand, .pause-card h2, .tutorial-card h1, .story-primary, #nextContract {
+  letter-spacing: .02em;
+}
+.city-welcome .next-contract { border: 0; margin-top: 16px; padding-top: 0; }
+#hubCatalog button small { padding-right: 0; }
+#buildingActions small { color: var(--muted); padding: 4px; line-height: 1.35; }
+#sheet h3 { font-family: var(--display); font-size: 18px; }
+#sheet input { accent-color: #a4b693; }
+#sheet #settingsMessage { color: var(--muted) !important; }
+.opening-chapter { font-size: 14px; color: var(--muted); }
+.tutorial-challenge p { font: 14px/1.35 system-ui, sans-serif; }
+.tutorial-challenge .tutorial-hint { background: #414b3b; color: var(--paper); }
+.pause-card { max-height: calc(100dvh - 24px); overflow: auto; }
+.pause-card summary { cursor: pointer; margin: 8px 0; }
+.pause-card .btn.resume { background: #a4b693; color: var(--ink); box-shadow: none; }
+.tile-value .tv-fill { background: #a4b693; }
+.tile-value.low .tv-fill { background: #d0b57a; }
+.tile-value.neg .tv-fill { background: #d59b87; }
+
+@media (max-width: 600px) {
+  .city-wallet small { font-size: 11px; }
+  #cityHub #hubDaily p { font-size: 14px; }
+}
+
+.contract-results .end-card {
+  background: #30382f;
+  border-color: #68705d;
+}
+.contract-results .end-card .sub {
+  font: 14px/1.45 system-ui, sans-serif;
+  color: var(--muted);
+}
+.contract-results #toast,
+.contract-results #coinPop { visibility: hidden; }
+
+.power.ready {
+  background: #a4b693;
+  color: var(--ink);
+  border-color: #becbad;
+  outline-color: #a4b693;
+  animation: none;
+  box-shadow: none;
+}
+
+@media (min-width: 1100px) and (min-height: 640px) {
+  .contract-results .end {
+    justify-content: flex-end;
+    padding-right: 24px;
+  }
+  .contract-results .end-card { max-width: 380px; }
+}

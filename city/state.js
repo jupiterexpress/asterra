@@ -1,17 +1,19 @@
 // Pure hex-grid rules shared by the hub and persistent store.
+// Tile occupancy is the placement authority. Rendering may contain several meshes
+// per tile, but the primary kind and optional fields live in one axial record.
 export const RADIUS=2.2;
 export const DIRECTIONS=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
 export const key=(q,r)=>`${q},${r}`;
 export const position=(q,r)=>[Math.sqrt(3)*RADIUS*(q+r/2),1.5*RADIUS*r];
 export const catalog={
- land:{name:'Meadow hex',price:500,icon:'⬡',description:'Expand onto a connected vacant hex. 500 coins per hex.'},
- path:{name:'Stone path',price:200,icon:'⋯',description:'A narrow stone path. Connections update with neighboring routes and buildings. 200 per hex.'},
- road:{name:'Village road',price:250,icon:'═',description:'A wider paved route through the quarter. 250 coins per hex.'},
- pond:{name:'Moonwater pond',price:1000,icon:'≈',description:'Turquoise water, reeds, and fish that arrive over time. 1,000 coins per hex.'},
- bridge:{name:'Timber bridge',price:1200,icon:'╫',description:'Cross a pond between opposite dry landing hexes. Paths are optional. R rotates. 1,200 for the crossing.'},
- garden:{name:'Rooftop garden',price:1500,icon:'❀',description:'Plant the flat, exposed roof cells of a completed building. 1,500 for the whole garden.'},
- grove:{name:'Wildflower grove',price:450,icon:'♧',description:'A woodland bench, flowers, shrubs, and varied trees. 450 per hex.'},
- lantern:{name:'Lantern pair',price:350,icon:'✧',description:'Two warm lights for a stone path or village road. 350 for the pair.'},
+ land:{name:'Meadow hex',price:500,icon:'⬡',description:'Expand onto a connected vacant hex.'},
+ path:{name:'Stone path',price:200,icon:'⋯',description:'A narrow stone path. Connections update with neighboring routes and buildings.'},
+ road:{name:'Village road',price:250,icon:'═',description:'A wider paved route through the quarter.'},
+ pond:{name:'Pond',price:1000,icon:'≈',description:'Turquoise water, reeds, and fish that arrive over time.'},
+ bridge:{name:'Timber bridge',price:1200,icon:'╫',description:'Cross a pond between opposite dry landing hexes. Use Rotate to align the bridge.'},
+ garden:{name:'Rooftop garden',price:1500,icon:'❀',description:'Add a planted terrace to a completed building.'},
+ grove:{name:'Wildflower grove',price:450,icon:'♧',description:'Trees, flowers, and a bench.'},
+ lantern:{name:'Lantern pair',price:350,icon:'✧',description:'Two warm lights for a stone path or village road.'},
 };
 export const isRoute=t=>t&&(t.kind==='road'||t.kind==='path');
 export const neighbors=(q,r)=>DIRECTIONS.map(([a,b])=>[q+a,r+b]);
@@ -30,7 +32,7 @@ export function roofCells(cells=[]){
 export function siteError(s,q,r){const t=s.tiles[key(q,r)];if(!t)return 'Expand the city onto this hex first.';if(t.kind)return 'Choose a vacant meadow for this contract.';if(t.reserved!==undefined)return 'This site already has a contract assigned.';return null;}
 export function validate(s,tool,q,r,rotation=0){
  if(!catalog[tool])return 'Buildings are created through stacking contracts.';
- if(!Number.isInteger(q)||!Number.isInteger(r)||Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))>6)return 'Outside this quarter’s expansion boundary.';
+ if(!Number.isInteger(q)||!Number.isInteger(r)||Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))>6)return 'You’ve reached the edge of the map.';
  const t=s.tiles[key(q,r)];
  if(tool==='land'){if(t)return 'This hex already belongs to your city.';if(!neighbors(q,r).some(([a,b])=>s.tiles[key(a,b)]))return 'New terrain must touch the city.';}
  else {
@@ -41,12 +43,12 @@ export function validate(s,tool,q,r,rotation=0){
   else if(tool==='bridge'){
    if(t.kind!=='pond')return 'A bridge must cross a pond.';if(t.bridge!==undefined)return 'This pond already has a bridge.';
    const [a,b]=DIRECTIONS[rotation%3];
-   if(![1,-1].every(d=>{const n=s.tiles[key(q+a*d,r+b*d)];return n&&n.reserved===undefined&&(!n.kind||isRoute(n));}))return 'Rotate toward two opposite clear, dry landing hexes. Paths are optional.';
+   if(![1,-1].every(d=>{const n=s.tiles[key(q+a*d,r+b*d)];return n&&n.reserved===undefined&&(!n.kind||isRoute(n));}))return 'Rotate toward two opposite banks with empty land, paths, or roads.';
   } else if(t.kind)return 'This hex is occupied. Choose an empty meadow.';
   // Landings remain clear unless replaced by a connecting path or road.
   if(!['road','path','garden','lantern','bridge'].includes(tool)&&Object.values(s.tiles).some(n=>n.bridge!==undefined&&[1,-1].some(d=>{const [a,b]=DIRECTIONS[n.bridge];return n.q+a*d===q&&n.r+b*d===r;})))return 'Keep this bridge landing clear, or add a path or road.';
  }
- if(s.money<catalog[tool].price)return `You need ${(catalog[tool].price-s.money).toLocaleString()} more coins. Earn them through stacking.`;
+ if(s.money<catalog[tool].price)return `You need ${(catalog[tool].price-s.money).toLocaleString()} more coins.`;
  return null;
 }
 export function isLanding(s,q,r){return Object.values(s.tiles).some(n=>n.bridge!==undefined&&[1,-1].some(d=>{const[a,b]=DIRECTIONS[n.bridge];return n.q+a*d===q&&n.r+b*d===r;}));}

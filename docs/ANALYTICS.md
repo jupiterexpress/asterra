@@ -18,6 +18,9 @@ Events are anonymous. Asterra has no accounts, so PostHog assigns a random brows
 | `contract_completed` | A build finishes | `contract`, `grade`, `reward`, `density_pct`, `why` |
 | `contract_failed` | A build ends without finishing | `contract`, `density_pct`, `why` |
 | `shop_purchase` | A city item is placed | `item` |
+| `daily_contract_started` | A daily attempt starts | `date` (Pacific YYYY-MM-DD) |
+| `daily_contract_completed` | A daily attempt succeeds | `date`, `grade`, `reward` (coins earned this attempt), `density_pct`, `why` |
+| `daily_contract_failed` | A daily attempt ends below target | `date`, `grade`, `density_pct`, `why` |
 | `new_game` | Player resets the save | — |
 
 Every event carries `app: "asterra"`.
