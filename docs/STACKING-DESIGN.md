@@ -8,7 +8,7 @@
 
 ## Contract boundaries
 
-`Contract.start()` temporarily applies a blueprint's baseplate dimensions and piece count, resets the build, then enables the challenge. `Contract.clear()` restores the previous configuration and removes transient guide/reveal resources. `Contract.end()` reads occupied world cells, calculates blueprint fill and density, and queues the result in the persistent store. See [contracts and economy](CONTRACTS-ECONOMY.md).
+`Contract.start()` temporarily applies a blueprint's baseplate dimensions and piece count, resets the build, then enables the challenge. `Contract.clear()` restores the previous configuration and removes transient guide/reveal resources. `Contract.end()` reads occupied world cells, calculates blueprint fill and density, and queues complete results in the persistent store. See [contracts and economy](CONTRACTS-ECONOMY.md).
 
 ## Intended behavior and limits
 

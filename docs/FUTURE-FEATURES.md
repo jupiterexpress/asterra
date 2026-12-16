@@ -1,6 +1,10 @@
 # Proposed features and design boundaries
 
-These are design sketches, not current player promises. Implement them after validating the three-contract rebuilding loop and preserving version 1 saves.
+These are design sketches, not current player promises. Any implementation should preserve version 1 saves and the existing three-contract flow.
+
+## Staged grade verdict and home presentation
+
+The current reveal clips a grade-worn model upward from the blocks. A future verdict could first show the pristine building, hold it briefly, then stage grade-specific sound and wear before results. The final state should match the static city model and reduced-motion users should reach it without transitional effects. The Overview text also needs a readable backing and camera framing at desktop and phone widths. These changes need visual and keyboard checks at multiple viewport sizes.
 
 ## City traffic
 
@@ -8,7 +12,7 @@ A future vehicle system needs a continuous route graph derived from road centerl
 
 ## Building repair and later wear
 
-Wear is currently determined by saved grade and is cosmetic. A later repair system could offer a priced, explicit action on the existing building menu. It would need separate saved repair state and a migration strategy, since grade alone currently determines all appearance. Do not infer collapse, lost coins or automatic damage from the present wear value. A rebuild already allows a better grade through stacking.
+Wear is currently determined by saved grade and is cosmetic. A later repair system could add a building action menu with an explicit price. It would need separate saved repair state and a migration strategy, since grade alone currently determines all appearance. Do not infer collapse, lost coins or automatic damage from the present wear value. A future rebuild could allow a better grade through stacking while paying only the reward difference. Move and Rotate actions would also require persisted site/orientation data and validation.
 
 ## Larger city and cloud saves
 

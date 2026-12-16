@@ -13,7 +13,7 @@ index.html → src/main.js
   └─ persistence/settings → shared/store.js, shared/settings.js
 ```
 
-`src/state.js` holds live stacking state. `src/world.js` stores occupied stacking cells. `shared/store.js` owns the persistent city and currency. These are distinct on purpose: incomplete moving pieces are not serialized. The boundary between them is `Contract.end()`, which records the resulting cells and grade in the store.
+`src/state.js` holds live stacking state. `src/world.js` stores occupied stacking cells. `shared/store.js` owns the persistent city and currency. These are distinct on purpose: incomplete moving pieces are not serialized. `Contract.end()` queues a complete result in the store before the reveal; `showResults()` commits its cells, grade and reward. On reload, store recovery commits a queued result once.
 
 ## Startup and return
 

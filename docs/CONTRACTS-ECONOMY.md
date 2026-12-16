@@ -4,6 +4,6 @@
 
 The contract reward is `blueprint cell count × per-grade coin value × contract multiplier`, rounded once. `src/config.js` defines coin values, tile-value drain, multipliers and gameplay settings. Timed tile earnings and penalties are recorded separately in the results breakdown. `shared/store.js` is the persistence authority for final rewards and purchases. The `paid` guard in the contract and the store's active-run check prevent a duplicate completion payout.
 
-A completed building may be rebuilt from its city action menu. The first attempt costs zero. Later attempts cost the configurable `REBUILD_COST` in `src/wear-config.js`, charged when started. A rebuild retains whichever grade is better and pays only a positive increase over the prior saved contract reward. Leaving before completion preserves the original building. The original site, rotation and garden stay attached to it.
+Completed contracts cannot be replayed in this version. Once a result commits, its reward is paid once and the building remains at its chosen site. A later rebuild feature is described in [future features](FUTURE-FEATURES.md).
 
-The reveal runs a block-to-building transformation, a pristine hold, then a grade verdict. Reduced-motion preference skips that animation and shows the final building/results. `src/audio.js` synthesizes cues. See [visual design](VISUAL-DESIGN.md).
+The reveal transforms stacked blocks into the grade-worn building. Reduced-motion preference skips the animation and shows the final building/results. `src/audio.js` synthesizes cues. See [visual design](VISUAL-DESIGN.md).

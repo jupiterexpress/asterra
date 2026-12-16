@@ -4,7 +4,7 @@ This document describes the current interface unless a section is explicitly mar
 
 ## Visual language and layout
 
-The game uses a miniature geometric world, teal and warm stone colors, cream type, amber purchase/confirmation buttons, and translucent dark panels over 3D scenes. The city remains the visual focus. The Overview welcome text has a dark translucent backing; desktop camera framing places the featured building to its right. At phone width, the welcome panel and navigation stack above the scene and the footer controls stay readable. Hover is a desktop enhancement; click or tap is the reliable action.
+The game uses a miniature geometric world, teal and warm stone colors, cream type, amber purchase/confirmation buttons, and translucent dark panels over 3D scenes. The city remains the visual focus. Overview text is positioned over the 3D scene without a dedicated backing panel; this can make it hard to read against buildings. At narrower widths, the welcome copy is reduced and some secondary text is hidden. Hover is a desktop enhancement; click or tap is the reliable action. A more robust responsive reading panel and camera framing are proposed improvements.
 
 ## Opening and tutorial
 
@@ -14,7 +14,7 @@ A first visit defaults to the name entry and nine-part earthquake story. The pla
 
 Overview shows the player name, the next contract, build count, balance and city scene. Tabs switch Overview, Contracts and Manage city. Contracts lists the three plans in order. Future plans are disabled until earlier plans complete. Selecting the next available plan shows its blueprint, tile allotment, fill target and reward range. Choose site enters a site-selection state. Hovering a hex shows a placement preview; clicking selects it; the detail panel shows READY or UNAVAILABLE and a reason. Continue building starts the stacking scene only for a valid selected hex. Escape or Cancel removes the preview without spending coins.
 
-Hovering a completed building on desktop shows a circular grade badge. Click or tap opens its action menu. Move selects another valid vacant meadow with a ghost preview and confirms without a fee; Escape cancels. Rotate changes its facing by 60° and saves immediately. Rebuild shows Free for the first attempt or the current configurable fee later, then starts that building's stacking contract. An unfinished rebuild keeps the previous building. A worse or equal completed attempt also keeps the previous grade and pays no new density reward.
+Completed buildings are visible in the city and can be inspected through the Contracts panel. Their grade determines cosmetic wear. Move, Rotate and Rebuild actions are proposed in [future features](FUTURE-FEATURES.md).
 
 ## Manage city
 
@@ -24,11 +24,11 @@ Meadow hexes must touch existing terrain. Roads and paths use empty terrain and 
 
 ## Stacking HUD, reveal and results
 
-The contract HUD displays blueprint fill and a Finish building button when the target is met. The moving piece has Flip, Rotate, Axis, Powerups and Drop controls, plus the configured keyboard equivalents. Tile value counts down while a piece is active. Pause offers restart and return to city. Completing a contract first turns the blocks into a pristine house, holds briefly, then presents grade-specific sound and wear. A+ and A remain clean. Reduced-motion preference goes directly to the final state. Results show grade, its explanatory line, density reward, tile earnings/penalties and total. Continue returns to the hub.
+The contract HUD displays blueprint fill and a Finish building button when the target is met. The moving piece has Flip, Rotate, Axis, Powerups and Drop controls, plus the configured keyboard equivalents. Tile value counts down while a piece is active. Pause offers restart and return to city. Completing a contract reveals the grade-worn building from the stacked blocks over 2.8 seconds, then waits 0.65 seconds before results. Reduced-motion preference shortens the reveal to 0.25 seconds. Results show grade, density reward, tile earnings/penalties and total. Continue returns to the hub. A future staged pristine-to-worn verdict is described in [future features](FUTURE-FEATURES.md).
 
 ## Settings, persistence and errors
 
-Settings opens from the city or stacking controls. It offers contractor name, key bindings, sound and camera sensitivity. Name must be nonempty. Press a binding button and then a letter, number or Space; a duplicate or invalid key produces a message without changing the binding. Escape cancels capture. Sound defaults on. Camera sensitivity defaults to 1×, clamped between 0.5× and 2× when an old save is read. Changes save locally. Returning players keep city progress and settings on reload. If the save cannot be read, a warning is shown and the unreadable value is preserved until the user deliberately resets it. The New game button opens a confirmation dialog before clearing the namespaced game save.
+Settings opens from the city or stacking controls. It offers contractor name, key bindings, sound and camera sensitivity. Name must be nonempty. Press a binding button and then a letter, number or Space; a duplicate or invalid key produces a message without changing the binding. Escape cancels capture. Default bindings are R rotate, F flip, X switch axis, Space drop, Q powerups, C coins, P pause, A/D step sideways. Sound defaults on. Camera sensitivity defaults to 1×, clamped between 0.5× and 2× when an old save is read. Changes save locally. Returning players keep city progress and settings on reload. If the save cannot be read, a warning is shown and the unreadable value is preserved until the user deliberately resets it. The New game button opens a confirmation dialog before clearing the namespaced game save.
 
 ## Accessibility and feedback
 
