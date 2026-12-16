@@ -297,9 +297,9 @@ function finishPlacement(pl) {
   } else {
     S.fell++;
     const kind = pl.allTrimmed ? 'allTrimmed' : pl.toppled ? 'topple' : 'miss';
-    const label = { allTrimmed: 'ALL TRIMMED', topple: 'TOPPLED', miss: 'MISSED' }[kind];
+    const label = { allTrimmed: 'Outside the base', topple: 'Block fell', miss: 'Missed' }[kind];
     const lim = CFG.strikes.limit | 0;
-    if (lim > 0 && CFG.strikes[kind]) { S.strikes++; toast(label + ' · STRIKE ' + S.strikes + '/' + lim, 'bad'); }
+    if (lim > 0 && CFG.strikes[kind]) { S.strikes++; toast(label + '. Strike ' + S.strikes + ' of ' + lim, 'bad'); }
     else toast(label, 'bad');
   }
   if (pl.value != null) settleValue(pl.value, pl.stable > 0);
@@ -324,8 +324,8 @@ function expireTile() {
   const n = Math.round(CFG.tileValue.expireAt);
   if (n < 0) { Contract.addCoins(n, 'Tile expired', 'penalty'); coinPop('\u2212' + (-n), 'loss'); }
   const lim = CFG.strikes.limit | 0;
-  if (lim > 0 && CFG.strikes.miss) { S.strikes++; toast('TILE EXPIRED · STRIKE ' + S.strikes + '/' + lim, 'bad'); }
-  else toast('TILE EXPIRED', 'bad');
+  if (lim > 0 && CFG.strikes.miss) { S.strikes++; toast('Block expired. Strike ' + S.strikes + ' of ' + lim, 'bad'); }
+  else toast('Block expired', 'bad');
   AudioFX.fall();
   updateHUD();
 }

@@ -13,9 +13,9 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics';
    Using a powerup resets the meter. Registry so more can be added later.
    ===================================================================== */
 export const POWERUPS = {
-  choice: { name: 'Tile Choice', icon: '▦', key: '1', description: 'See five tiles and pick your next three, in the order you want.' },
-  freeze: { name: 'Freeze Time', icon: '❄', key: '2', description: 'Stop the current tile and its value. Turn it, then step it into place with A / D.' },
-  block: { name: 'Add 1×1 Block', icon: '▣', key: '3', description: 'Place one extra block in any open spot of your plot, even under an overhang.' },
+  choice: { name: 'Choose blocks', icon: '▦', key: '1', description: 'Pick the next three blocks, in order.' },
+  freeze: { name: 'Freeze Time', icon: '❄', key: '2', description: 'Pause the current block and its coin value. ' },
+  block: { name: 'Extra block', icon: '▣', key: '3', description: 'Place one extra block in any open spot of your plot, even under an overhang.' },
 };
 
 const $ = id => document.getElementById(id);
@@ -64,6 +64,9 @@ export const Powers = {
     S.screen = 'powers'; $('powerPicker').hidden = false; $('tilePicker').hidden = true;
     $('controls').hidden = true; document.querySelector('.hud-top').inert = true;
     this.update(true);
+    const {nudgeLeft, nudgeRight} = Store.data.settings.keys;
+    document.querySelector('[data-power="freeze"] small').textContent =
+      `Pause the block and its coin value. Move it with ${displayKey(nudgeLeft)} or ${displayKey(nudgeRight)}.`;
     const first = document.querySelector('#powerOptions .power-option:not(:disabled)');
     (first || $('closePowers')).focus({ preventScroll: true });
   },
@@ -104,9 +107,9 @@ export const Powers = {
       const at = this.selected.indexOf(i);
       return `<button class="tile-option ${at >= 0 ? 'selected' : ''}" data-tile="${i}" aria-label="${p.name}${at>=0 ? ', choice '+(at+1) : ''}" aria-pressed="${at>=0}">${voxelSVG(p.cells)}<strong>${p.name}</strong><span>${at>=0 ? at+1 : i+1}</span></button>`;
     }).join('');
-    $('tileSelection').textContent = this.selected.length ? this.selected.map((i,n) => `${n+1}. ${shapes[i].name}`).join(' → ') : 'Click three tiles (or press 1–5) in the order you want them.';
+    $('tileSelection').textContent = this.selected.length ? this.selected.map((i,n) => `${n+1}. ${shapes[i].name}`).join(' → ') : 'Select three blocks in the order you want.';
     $('confirmTiles').disabled = this.selected.length !== 3;
-    $('confirmTiles').innerHTML = `QUEUE ${this.selected.length} / 3 TILES <kbd>ENTER</kbd>`;
+    $('confirmTiles').innerHTML = `Confirm selection (${this.selected.length}/3) <kbd>ENTER</kbd>`;
   },
   reset() {
     this.close(); this.selected = [];
@@ -125,18 +128,18 @@ export const Powers = {
     button.classList.toggle('ready', ready); button.classList.toggle('empty', !ready && !banner);
     button.classList.toggle('active', !!banner && !ready);
     button.disabled = !ready || S.active.block;
-    button.innerHTML = S.active.block ? `<span class="power-star" aria-hidden="true">▣</span>BONUS BLOCK<small>aiming · Esc to cancel</small>`
-      : `<kbd aria-hidden="true">${displayKey(Store.data.settings.keys.power)}</kbd><span class="power-star" aria-hidden="true">✧</span>${ready ? 'POWER READY' : 'POWERUPS'}<small>${ready ? 'choose one' : 'perfect drops charge it'}</small>`;
+    button.innerHTML = S.active.block ? `<span class="power-star" aria-hidden="true">▣</span>Extra block<small>aiming · Esc to cancel</small>`
+      : `<kbd aria-hidden="true">${displayKey(Store.data.settings.keys.power)}</kbd>${ready ? 'Choose powerup' : 'Powerups'}`;
     button.classList.toggle('ready', ready && !S.active.block);
     document.querySelector('.dock').classList.toggle('locked', !!S.active.block);
     // banner above the controls for whatever is running right now
     const el = $('activePowers');
     if (S.active.block) {
       el.className = 'active-powers block';
-      el.innerHTML = `<strong>BONUS BLOCK</strong><span>Aim with the mouse or <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> · <kbd>${displayKey(Store.data.settings.keys.drop)}</kbd> place · <kbd>ESC</kbd> cancel</span><button type="button" data-act="block-cancel">CANCEL</button>`;
+      el.innerHTML = `<strong>Extra block</strong><span>Aim with the mouse or <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> · <kbd>${displayKey(Store.data.settings.keys.drop)}</kbd> place · <kbd>ESC</kbd> cancel</span><button type="button" data-act="block-cancel">CANCEL</button>`;
     } else if (S.active.freeze > 0) {
       el.className = 'active-powers freeze';
-      el.innerHTML = `<strong>❄ FROZEN · ${Math.ceil(S.active.freeze)}s</strong><span>Tile value paused</span><span class="nudge"><button type="button" data-act="nudge-back" aria-label="Step tile back">◀ <kbd>${displayKey(Store.data.settings.keys.nudgeLeft)}</kbd></button><button type="button" data-act="nudge-fwd" aria-label="Step tile forward"><kbd>${displayKey(Store.data.settings.keys.nudgeRight)}</kbd> ▶</button></span>`;
+      el.innerHTML = `<strong>Block paused, ${Math.ceil(S.active.freeze)}s left</strong><span>Tile value paused</span><span class="nudge"><button type="button" data-act="nudge-back" aria-label="Step tile back">◀ <kbd>${displayKey(Store.data.settings.keys.nudgeLeft)}</kbd></button><button type="button" data-act="nudge-fwd" aria-label="Step tile forward"><kbd>${displayKey(Store.data.settings.keys.nudgeRight)}</kbd> ▶</button></span>`;
     } else {
       el.className = 'active-powers'; el.textContent = active.join(' · ');
     }

@@ -1,3 +1,4 @@
+import {dailyBlueprint} from '../src/blueprints.js';
 import {initialState,purchase,siteError,isLanding,key} from '../city/state.js';
 import {REBUILD_COST,GRADE_ORDER} from '../src/wear-config.js';
 import {defaultSettings,normalizeSettings} from './settings.js';
@@ -5,13 +6,22 @@ import {defaultSettings,normalizeSettings} from './settings.js';
 // so a city saved before building actions still loads without migration.
 export const SAVE_KEY='asterra-integrated-v1';
 const emptyDaily = (date = null) => ({date, bestGrade:null, rewardPaid:0});
-export function freshSave(){const city=initialState();return {version:1,coins:city.money,nextIndex:0,completed:[],city,profile:{name:'',opening:false,tutorial:false},settings:defaultSettings(),daily:emptyDaily(),activeRun:null};}
+export function freshSave(){const city=initialState();return {version:1,coins:city.money,nextIndex:0,completed:[],city,profile:{name:'',opening:false,tutorial:false},settings:defaultSettings(),dailyHouses:{},daily:emptyDaily(),activeRun:null};}
 export function createStore(storage){
  let data=freshSave(),warning='';
- try{const raw=storage?.getItem(SAVE_KEY);if(raw){const saved=JSON.parse(raw);if(saved.version!==1||!saved.city?.tiles||!Array.isArray(saved.completed)||!Number.isFinite(saved.coins))throw Error('Invalid save');data=saved;data.daily ??= emptyDaily();data.settings=normalizeSettings(saved.settings);}}catch{warning='The saved game could not be read. This session starts fresh; export or reset before replacing the old save.';}
+ try{const raw=storage?.getItem(SAVE_KEY);if(raw){const saved=JSON.parse(raw);if(saved.version!==1||!saved.city?.tiles||!Array.isArray(saved.completed)||!Number.isFinite(saved.coins))throw Error('Invalid save');data=saved;data.daily ??= emptyDaily();data.settings=normalizeSettings(saved.settings);}}catch{warning='Your saved city couldn’t be loaded. This temporary session won’t overwrite it.';}
+ // Earlier saves kept the latest daily grade but discarded the submitted cells.
+ const houses=data.dailyHouses ??= {};
+ if(data.daily.bestGrade && !houses[data.daily.date]){
+  const {date,bestGrade}=data.daily;
+  houses[date]={contract:date,grade:bestGrade,cells:dailyBlueprint(date).cells,site:null};
+ }
+ // Discard obsolete replay reservations when upgrading an already completed daily.
+ if(data.activeRun?.index==='daily' && houses[data.activeRun.date])data.activeRun=null;
  const store={
+  building(index){return data.dailyHouses[index] || data.completed[index];},
   get data(){return data;},get warning(){return warning;},
-  save(){data.city.money=data.coins;try{if(!warning)storage?.setItem(SAVE_KEY,JSON.stringify(data));}catch{warning='Saving is unavailable. Keep this tab open to retain this session.';}},
+  save(){data.city.money=data.coins;try{if(!warning)storage?.setItem(SAVE_KEY,JSON.stringify(data));}catch{warning='Progress can’t be saved. Keep this tab open to continue playing.';}},
   profile(field,value){data.profile[field]=value;this.save();},
   buy(tool,q,r,rotation=0){data.city.money=data.coins;const result=purchase(data.city,tool,q,r,rotation);if(result.ok){data.coins=data.city.money;this.save();}return result;},
   reserve(index,q,r){
@@ -20,12 +30,16 @@ export function createStore(storage){
    this.abort();data.city.tiles[key(q,r)].reserved=index;data.activeRun={index,q,r,baseline:data.coins};this.save();return null;
   },
   moveBuilding(index,q,r){
-   const done=data.completed[index];if(!done||data.activeRun)return 'Finish or leave the current contract first.';
+   const done=this.building(index);if(!done||data.activeRun)return 'Finish or leave the current contract first.';
    const error=siteError(data.city,q,r);if(error)return error;if(isLanding(data.city,q,r))return 'Keep this bridge landing clear.';
+   if(!done.site && data.dailyHouses[index]){
+    Object.assign(data.city.tiles[key(q,r)],{kind:'building',contract:index,grade:done.grade,cells:done.cells,born:data.city.elapsed});
+    done.site=[q,r];this.save();return null;
+   }
    const from=key(...done.site),old=data.city.tiles[from];if(old?.kind!=='building')return 'Building unavailable.';
    data.city.tiles[key(q,r)]={...old,q,r};data.city.tiles[from]={q:old.q,r:old.r,kind:null,born:old.born};done.site=[q,r];this.save();return null;
   },
-  rotateBuilding(index){const done=data.completed[index];if(!done||data.activeRun)return false;const tile=data.city.tiles[key(...done.site)];tile.rotation=((tile.rotation||0)+1)%6;done.rotation=tile.rotation;this.save();return true;},
+  rotateBuilding(index){const done=this.building(index);if(!done?.site||data.activeRun)return false;const tile=data.city.tiles[key(...done.site)];tile.rotation=((tile.rotation||0)+1)%6;done.rotation=tile.rotation;this.save();return true;},
   rebuildCost(index){return (data.completed[index]?.rebuilds||0)>0?REBUILD_COST:0;},
   reserveRebuild(index){
    const done=data.completed[index];if(!done||data.activeRun)return 'Finish or leave the current contract first.';
@@ -39,13 +53,11 @@ export function createStore(storage){
   },
   reserveDaily(date){
    if(!data.completed[0] || data.activeRun)return false;
-   this.dailyFor(date);
+   if(data.dailyHouses[date] || this.dailyFor(date).bestGrade)return false;
    data.activeRun={index:'daily',date};this.save();return true;
   },
   dailyPayout(grade,reward){
-   const daily=data.daily;
-   return GRADE_ORDER.indexOf(grade)>GRADE_ORDER.indexOf(daily.bestGrade)
-    ? Math.max(0,reward-daily.rewardPaid) : 0;
+   return data.daily.bestGrade ? 0 : reward;
   },
   begin(index){return !!data.activeRun&&data.activeRun.index===index&&(!data.completed[index]||data.activeRun.rebuild);},
   addCoins(amount){data.coins=Math.max(0,data.coins+Math.round(amount));this.save();},
@@ -53,9 +65,10 @@ export function createStore(storage){
   complete(index,result){
    const run=data.activeRun;if(!run||run.index!==index||!result.complete)return false;
    if(index==='daily'){
-    if(run.date!==data.daily.date)return false;
+    if(run.date!==data.daily.date || data.dailyHouses[run.date])return false;
     const paid=this.dailyPayout(result.grade,result.reward);
-    if(paid>0){data.daily.bestGrade=result.grade;data.daily.rewardPaid+=paid;}
+    data.daily.bestGrade=result.grade;data.daily.rewardPaid=paid;
+    data.dailyHouses[run.date]={contract:run.date,grade:result.grade,cells:structuredClone(result.cells),site:null};
     data.coins+=paid;data.activeRun=null;this.save();return true;
    }
    if(run.rebuild){

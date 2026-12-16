@@ -2,18 +2,18 @@ import {mulberry32} from './rng.js';
 
 // Heights are read back-to-front. Zero is an open courtyard, never buildable space.
 export const CONTRACTS = [
-  { name: 'THE LANTERN HOUSE', short: 'Lantern House', district: '01 · WELCOME QUARTER',
-    description: 'A warm gathering place. Start with a simple rectangular plan.',
+  { name: 'Lantern House', short: 'Lantern House', district: '01 · WELCOME QUARTER',
+    description: 'A rectangular, two-storey house.',
     lesson: 'Fill the outline, then finish your building. Keep stacking for a denser build and a better reward.',
     heights: [[2, 2, 2, 2], [2, 2, 2, 2], [2, 2, 2, 2]], goal: 0.65, tiles: 22,
     wall: 0xc8ccb0, roof: 0x388f89 },
-  { name: 'THE STEP HOUSE', short: 'Step House', district: '02 · GARDEN WALK',
-    description: 'A neighborhood workshop with a low wing and a taller corner.',
+  { name: 'Step House', short: 'Step House', district: '02 · GARDEN WALK',
+    description: 'A workshop with a taller corner and a low wing.',
     lesson: 'Build the low wing first. Leave room for the taller side of this stepped plan.',
     heights: [[3, 3, 2, 2], [3, 3, 2, 2], [2, 2, 0, 0], [2, 2, 0, 0]], goal: 0.7, tiles: 28,
     wall: 0xb9bdab, roof: 0x357d79 },
-  { name: 'THE COURTYARD', short: 'Courtyard', district: '03 · MOONLIT SQUARE',
-    description: 'An open courtyard, two wings, and a tower to light the square.',
+  { name: 'Courtyard', short: 'Courtyard', district: '03 · MOONLIT SQUARE',
+    description: 'Two wings around an open courtyard.',
     lesson: 'Work around the open courtyard. FLIP and Tile Choice help with the narrow wings.',
     heights: [[3, 3, 3, 2, 2], [2, 2, 0, 2, 2], [2, 2, 0, 2, 2], [2, 0, 0, 0, 2]], goal: 0.75, tiles: 36,
     wall: 0xc5b79b, roof: 0x327b80 },
@@ -64,7 +64,7 @@ export function dailyBlueprint(dateString) {
     count++;
   }
   const label = new Intl.DateTimeFormat('en-US', {month:'short', day:'numeric', timeZone:'UTC'}).format(day);
-  return compilePlan({...CONTRACTS[0], date:dateString, name:'DAILY · ' + label.toUpperCase(),
+  return compilePlan({...CONTRACTS[0], date:dateString, name:'Daily contract, ' + label,
     short:'Daily · ' + label, district:'Daily quarter', heights, goal:(65 + pick(6))/100,
     description:'A new stacking challenge each Pacific day.', tiles:target}, 0);
 }

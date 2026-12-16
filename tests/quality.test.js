@@ -30,7 +30,7 @@ test('hex coordinates have six distinct neighbors and symmetric world positions'
 test('validation handles grid bounds, reservation, terrain and bridge orientation', () => {
   const city = initialState();
   city.money = 5000;
-  assert.match(validate(city, 'land', 7, 0), /boundary/);
+  assert.match(validate(city, 'land', 7, 0), /edge of the map/);
   assert.match(validate(city, 'land', 5, 0), /touch/);
   assert.equal(validate(city, 'land', -3, 0), null);
   assert.match(validate(city, 'road', 0, 0), /occupied/);
@@ -39,7 +39,7 @@ test('validation handles grid bounds, reservation, terrain and bridge orientatio
   delete city.tiles['0,1'].reserved;
   assert.equal(validate(city, 'bridge', 0, 0, 0), null);
   city.tiles['0,1'].kind = 'grove';
-  assert.match(validate(city, 'bridge', 0, 0, 1), /landing/);
+  assert.match(validate(city, 'bridge', 0, 0, 1), /opposite banks/);
 });
 
 // Adversarial + subsystem: malformed input cannot spend funds or corrupt a save.
@@ -73,7 +73,7 @@ test('completed house connects to an existing road and retains its cells on relo
 test('malformed legacy saves fail safely and valid saves migrate settings', () => {
   for (const raw of ['{', JSON.stringify({version: 99, city: {tiles: {}}, completed: [], coins: 10})]) {
     const store = createStore(memory(raw));
-    assert.match(store.warning, /could not be read/);
+    assert.match(store.warning, /couldn’t be loaded/);
     assert.equal(store.data.coins, 1200);
   }
   const storage = memory();
@@ -133,7 +133,7 @@ test('daily blueprints repeat by date and have distinct connected shapes through
  assert.equal(shapes.size,365);
 });
 
-test('daily rewards recover once, pay improvements and reset for a new date in legacy saves',()=>{
+test('daily rewards recover once, prevent replays and reset for a new date in legacy saves',()=>{
  const storage=memory();
  let store=createStore(storage);
  const legacy=structuredClone(store.data);
@@ -144,14 +144,21 @@ test('daily rewards recover once, pay improvements and reset for a new date in l
  const date='2026-12-08',initial=store.data.coins;
  assert.equal(store.reserveDaily(date),false);
  store.data.completed[0]={grade:'B'};
- for(const [day,grade,reward,balance] of [[date,'B',2100,2100],[date,'A',3300,3300],[date,'C',1200,3300],['2026-12-09','C',1200,4500]]){
-  assert.ok(store.reserveDaily(day));
-  store.queueResult('daily',{complete:true,grade,reward});
-  store=createStore(storage);
-  store.recover();store.recover();
-  assert.equal(store.data.coins,initial+balance);
-  assert.equal(store.data.daily.bestGrade,day===date && balance===3300?'A':grade);
- }
+ const cells=[[0,0,0]];
+ assert.ok(store.reserveDaily(date));
+ store.queueResult('daily',{complete:true,grade:'B',reward:2100,cells});
+ store=createStore(storage);
+ store.recover();store.recover();
+ assert.equal(store.data.coins,initial+2100);
+ assert.equal(store.reserveDaily(date),false);
+ assert.ok(store.reserveDaily('2026-12-09'));
+ store.abort();
+ assert.equal(store.moveBuilding(date,0,1),null);
+ store=createStore(storage);
+ assert.deepEqual(store.data.city.tiles['0,1'].cells,cells);
+ assert.equal(store.building(date).grade,'B');
+ assert.ok(store.reserveRebuild(date));
+ assert.equal(store.reserveDaily(date),false);
 });
 
 test('daily blueprint diagram renders one isometric group of three faces per cell',async()=>{

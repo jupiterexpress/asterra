@@ -48,3 +48,100 @@ body.integrated-hub #scene,body.integrated-hub .hud-top,body.integrated-hub #act
 #hubDaily button{margin-top:8px}
 #hubOverview:has(#hubDaily:not([hidden]))>p{display:none}
 #hubDaily button{width:100%}
+:root{--glass:#30382f;--ink:#10170f;--paper:#f1eadb;--muted:#c0bbae;--accent:#738568;--accent-dark:#515f48;--amber:#d0b57a;--good:#a4b693;--bad:#d59b87}
+#cityHub .city-panel,.city-welcome,.city-placement,#sheet,.end-card,.power-sheet,.tutorial-card,.pause-card,#hubLoading,#hubResetDialog,#buildingActions,#hubMessage{background:#30382f;color:#f1eadb;box-shadow:0 4px 14px #15201833;backdrop-filter:none;border-color:#68705d}
+#cityHub button,#sheet button:not(.close){background:#414b3b;color:#f1eadb;border-color:#68705d}
+#cityHub .city-primary,.story-primary,.tutorial-primary,.btn.place,.btn.resume{background:#a4b693;color:#10170f;box-shadow:none}
+#cityHub #hubResetConfirm{background:#9b5141;color:#fff}
+#hubDaily,#hubBlueprint,.tutorial-demo .demo-stage{background:transparent;border:0}
+#hubDaily{padding:0 0 12px}
+#hubMessage:empty,.contract-playing #dayLabel{display:none}
+.end-grid .density-grade{grid-column:1/-1}
+#sheet p,.opening-copy p,#cityHub p,.grade-line,.power-sheet p,.tutorial-card p{font:400 16px/1.45 system-ui,sans-serif;color:#f1eadb}
+.city-eyebrow,#sheet h3,.tutorial-kicker{letter-spacing:.02em;font-size:14px;color:#c0bbae}
+.opening h1{font-size:clamp(28px,4vw,36px);text-transform:none}
+.toast,.coin-pop,.build-reveal{text-shadow:none!important}
+.meter.full .seg{background:#a4b693;animation:none}
+
+/* Shared interface surfaces. The canvas and its backdrop keep the original scene colors. */
+#cityHub .city-footer button,
+.pause-card .btn:not(.resume),
+.power-option,
+.tile-option,
+.tutorial-demo,
+#sheet .setting-name-row input {
+  background: #414b3b;
+  border-color: #68705d;
+  color: var(--paper);
+}
+.city-wallet, .coin-chip, .contract-playing .contract-hud, #cityHub #buildingGrade {
+  background: var(--glass);
+  border-color: #68705d;
+}
+#cityHub button[aria-pressed=true],
+#cityHub button.chosen,
+#sheet #settingKeys button.capturing {
+  background: #515f48;
+  border-color: #a4b693 !important;
+}
+#cityHub .city-primary:hover,
+.story-primary:hover {
+  background: #becbad;
+  color: var(--ink);
+}
+#cityHub #hubResetConfirm:hover { background: #884434; color: #fff; }
+#cityHub #hubResetDialog::backdrop { background: #151a15bb; }
+#hubLoading { align-content: center; justify-items: center; gap: 12px; }
+.city-wallet small { display: inline; font-size: 13px; color: var(--muted); }
+.coin-chip small { color: var(--muted); }
+.city-brand, .pause-card h2, .tutorial-card h1, .story-primary, #nextContract {
+  letter-spacing: .02em;
+}
+.city-welcome .next-contract { border: 0; margin-top: 16px; padding-top: 0; }
+#hubCatalog button small { padding-right: 0; }
+#buildingActions small { color: var(--muted); padding: 4px; line-height: 1.35; }
+#sheet h3 { font-family: var(--display); font-size: 18px; }
+#sheet input { accent-color: #a4b693; }
+#sheet #settingsMessage { color: var(--muted) !important; }
+.opening-chapter { font-size: 14px; color: var(--muted); }
+.tutorial-challenge p { font: 14px/1.35 system-ui, sans-serif; }
+.tutorial-challenge .tutorial-hint { background: #414b3b; color: var(--paper); }
+.pause-card { max-height: calc(100dvh - 24px); overflow: auto; }
+.pause-card summary { cursor: pointer; margin: 8px 0; }
+.pause-card .btn.resume { background: #a4b693; color: var(--ink); box-shadow: none; }
+.tile-value .tv-fill { background: #a4b693; }
+.tile-value.low .tv-fill { background: #d0b57a; }
+.tile-value.neg .tv-fill { background: #d59b87; }
+
+@media (max-width: 600px) {
+  .city-wallet small { font-size: 11px; }
+  #cityHub #hubDaily p { font-size: 14px; }
+}
+
+.contract-results .end-card {
+  background: #30382f;
+  border-color: #68705d;
+}
+.contract-results .end-card .sub {
+  font: 14px/1.45 system-ui, sans-serif;
+  color: var(--muted);
+}
+.contract-results #toast,
+.contract-results #coinPop { visibility: hidden; }
+
+.power.ready {
+  background: #a4b693;
+  color: var(--ink);
+  border-color: #becbad;
+  outline-color: #a4b693;
+  animation: none;
+  box-shadow: none;
+}
+
+@media (min-width: 1100px) and (min-height: 640px) {
+  .contract-results .end {
+    justify-content: flex-end;
+    padding-right: 24px;
+  }
+  .contract-results .end-card { max-width: 380px; }
+}

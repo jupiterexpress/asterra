@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RADIUS, DIRECTIONS, position, key, candidates, connectedHomes, isRoute, roofCells } from './state.js';
 import {makeBuilding} from '../src/building.js';
 import {villageReady} from '../src/village-buildings.js';
-import {CONTRACTS} from '../src/blueprints.js';
+import {CONTRACTS,dailyBlueprint} from '../src/blueprints.js';
 import {wearForGrade,nearestBuildingGrade} from '../src/wear-config.js';
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
 const mat=(c,extra={})=>new THREE.MeshStandardMaterial({color:lin(c),roughness:.84,...extra});
@@ -31,7 +31,7 @@ function planter(g,x,z,w=.65,y=1.19){box(g,x,y+.1,z,w,.2,.35,M.wood);box(g,x,y+.
 // completed building use the same model, grade and optional garden.
 function playerBuilding(g,t){
  g.rotation.y=(t.rotation||0)*Math.PI/3;
- const b=makeBuilding(t.cells,CONTRACTS[t.contract],{garden:!!t.garden,grade:t.grade});b.reveal(1);
+ const b=makeBuilding(t.cells,typeof t.contract==='string'?dailyBlueprint(t.contract):CONTRACTS[t.contract],{garden:!!t.garden,grade:t.grade});b.reveal(1);
  const xs=t.cells.map(c=>c[0]),zs=t.cells.map(c=>c[2]);
  const cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2;
  const scale=3.15/b.footprint;

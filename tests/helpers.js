@@ -28,5 +28,5 @@ export function solveContract(){
  G.step(360,1/60,true);const before=C.coins;C.showResults();
  return {result:C.result,phase:S.phase,placed:S.placed,attempts,balance:C.coins,duplicatePaid:C.coins!==before,sameCells:C.building&&key(C.cells())===key([...C.building.keys].map(k=>k.split(',').map(Number))),sourceHidden:S.pieces.every(p=>!p.root.visible)};
 }
-export async function plot(page,q,r){const p=await page.evaluate(([q,r])=>ASTERRA.screen(q,r),[q,r]);await page.mouse.click(p.x,p.y);await page.waitForFunction(([q,r])=>document.getElementById('hubPlot').textContent.startsWith(`HEX ${q} / ${r}`),[q,r],{timeout:15000});}
+export async function plot(page,q,r){const p=await page.evaluate(([q,r])=>ASTERRA.screen(q,r),[q,r]);await page.mouse.click(p.x,p.y);await page.waitForFunction(([q,r])=>document.getElementById('hubPlot').dataset.hex===`${q},${r}`,[q,r],{timeout:15000});}
 export async function buy(page,tool,q,r){await page.locator('#hub-manage').click();await page.locator(`[data-tool="${tool}"]`).click();await plot(page,q,r);await page.locator('#hubConfirm').click();}

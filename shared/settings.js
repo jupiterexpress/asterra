@@ -1,5 +1,5 @@
 export const DEFAULT_KEYS=Object.freeze({rotate:'r',flip:'f',axis:'x',drop:' ',power:'q',coins:'c',pause:'p',nudgeLeft:'a',nudgeRight:'d'});
-export const ACTION_LABELS={rotate:'Rotate',flip:'Flip',axis:'Switch axis',drop:'Drop',power:'Powerups',coins:'Coins',pause:'Pause',nudgeLeft:'Step left',nudgeRight:'Step right'};
+export const ACTION_LABELS={rotate:'Rotate',flip:'Flip',axis:'Change direction',drop:'Drop',power:'Powerups',coins:'Coins',pause:'Pause',nudgeLeft:'Step left',nudgeRight:'Step right'};
 export const defaultSettings=()=>({keys:{...DEFAULT_KEYS},sound:true,cameraSensitivity:1});
 export function normalizeSettings(raw){
  const value=defaultSettings();if(!raw||typeof raw!=='object')return value;

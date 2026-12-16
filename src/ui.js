@@ -37,7 +37,7 @@ export function updateHUD() {
   const celebrating = Powers.ready;
   [...segsEl.children].forEach((s, i) => s.classList.toggle('on', celebrating || i < S.meter));
   meterNum.textContent = (celebrating ? max : Math.min(S.meter, max)) + '/' + max;
-  $('meterHint').textContent = celebrating ? `Powerup ready · press ${displayKey(keyFor('power'))}` : 'Perfect drops charge it';
+  $('meterHint').textContent = celebrating ? 'Powerup ready' : 'Perfect drops charge it';
   meterEl.classList.toggle('full', celebrating);
   updateCoins();
   statsEl.innerHTML =
@@ -49,13 +49,13 @@ export function updateHUD() {
   // the practice round and contracts don't use the daily-run stats line
   statsEl.hidden = Contract.active || Tutorial.mode !== 'off';
   $('dayLabel').hidden = Contract.active || Tutorial.mode !== 'off' || !_dayNum;
-  if (Contract.active) $('contractStats').innerHTML = `<span>TILES</span> <b>${Math.min(runTotal(), used()+(S.piece ? 1 : 0))}/${runTotal()}</b> <span>·</span> <span>PLACED</span> <b>${S.placed}</b>${strikeMarks()}`;
+  if (Contract.active) $('contractStats').innerHTML = `Block <b>${Math.min(runTotal(), used()+(S.piece ? 1 : 0))} of ${runTotal()}</b>${strikeMarks()}`;
   tipBtn.hidden = !CFG.rotate.allowTip;
   const p = S.piece, lim = CFG.turn.maxPerPiece | 0, cost = CFG.turn.meterCost | 0;
   let sub = '';
   if (lim > 0) sub = Math.max(0, lim - (p ? p.turns : 0)) + ' left';
   if (cost > 0) sub = (sub ? sub + ' · ' : '') + cost + ' pwr';
-  turnLabel.innerHTML = 'AXIS' + (sub ? '<small> ' + sub + '</small>' : '');
+  turnLabel.innerHTML = 'Change direction' + (sub ? '<small> ' + sub + '</small>' : '');
   turnBtn.classList.toggle('spent', !!p && !canTurn(p));
 }
 function speedTag() {
@@ -88,7 +88,7 @@ export function updateCoins() {
 }
 export function coinPop(text, kind) {
   const el = $('coinPop');
-  el.textContent = text + ' ◈'; el.className = 'coin-pop ' + kind;
+  el.textContent = text + ' coins'; el.className = 'coin-pop ' + kind;
   void el.offsetWidth; el.classList.add('show');
 }
 function renderCoinsPage() {
@@ -96,8 +96,8 @@ function renderCoinsPage() {
   const rows = Contract.ledger;
   $('coinsLedger').innerHTML = rows.length ? rows.map(r => {
     const amt = r.amount > 0 ? '+' + r.amount : r.amount < 0 ? '\u2212' + (-r.amount) : '0';
-    return `<li class="${r.amount > 0 ? 'gain' : r.amount < 0 ? 'loss' : ''}"><span>${r.reason}${r.contract && !r.reason.startsWith(r.contract) ? ' · ' + r.contract : ''}</span><b>${amt} ◈</b></li>`;
-  }).join('') : '<li class="empty"><span>Coins you earn or spend this session show up here.</span></li>';
+    return `<li class="${r.amount > 0 ? 'gain' : r.amount < 0 ? 'loss' : ''}"><span>${r.reason}${r.contract && !r.reason.startsWith(r.contract) ? ' · ' + r.contract : ''}</span><b>${amt} coins</b></li>`;
+  }).join('') : '<li class="empty"><span>No placement earnings recorded this session.</span></li>';
 }
 let coinsWasPaused = false, coinsFrom = '';
 export function openCoins() {
@@ -106,7 +106,7 @@ export function openCoins() {
   if (!$('coinsPage').hidden) { closeCoins(); return; }
   coinsWasPaused = S.paused; coinsFrom = S.screen === 'home' ? 'home' : '';
   S.screen = 'coins'; renderCoinsPage();
-  $('closeCoins').innerHTML = (coinsFrom ? 'BACK' : 'BACK TO BUILDING') + ' <kbd>ESC</kbd>';
+  $('closeCoins').innerHTML = 'Close' + ' <kbd>ESC</kbd>';
   $('coinsPage').hidden = false; controlsEl.hidden = true; pauseEl.hidden = true;
   document.querySelector('.hud-top').inert = true;
   $('closeCoins').focus({ preventScroll: true });
@@ -140,8 +140,8 @@ export function updateTileValue() {
   $('tvZero').style.left = (Math.min(1, Math.max(0, -T.expireAt / span)) * 100) + '%';
   el.className = 'tile-value ' + state + (paused ? ' paused' : '');
   el.setAttribute('aria-valuenow', n);
-  $('tvAmount').textContent = (n > 0 ? '+' : n < 0 ? '\u2212' : '') + Math.abs(n) + ' ◈';
-  $('tvNote').textContent = p.locked != null ? 'Locked in' : paused ? 'Paused' : n > 0 ? (state === 'good' ? 'Drop fast to earn more' : 'Running low') : n === 0 ? 'Worth nothing now' : `Penalty · expires at ${T.expireAt}`;
+  $('tvAmount').textContent = (n > 0 ? '+' : n < 0 ? '\u2212' : '') + Math.abs(n) + ' coins';
+  $('tvNote').textContent = p.locked != null ? 'Locked in' : paused ? 'Paused' : n > 0 ? (state === 'good' ? 'Drop fast to earn more' : 'Running low') : n === 0 ? '' : 'Place before this block expires.';
 }
 
 // buttons: fire on pointerdown for responsiveness; keyboard activation arrives as click with detail 0.
@@ -185,7 +185,7 @@ function applySettings(){
   for(const [action,label] of Object.entries(ACTION_LABELS)){
     const button=document.createElement('button');button.type='button';button.dataset.action=action;
     const caption=document.createElement('span'),key=document.createElement('kbd');caption.textContent=label;key.textContent=displayKey(keyFor(action));button.append(caption,key);
-    button.onclick=()=>{capturing=action;document.querySelectorAll('#settingKeys button').forEach(b=>b.classList.toggle('capturing',b===button));key.textContent='PRESS KEY';$('settingsMessage').textContent=`Press a new key for ${label}.`;};
+    button.onclick=()=>{capturing=action;document.querySelectorAll('#settingKeys button').forEach(b=>b.classList.toggle('capturing',b===button));key.textContent='Press a key…';$('settingsMessage').textContent=`Press a new key for ${label}.`;};
     $('settingKeys').append(button);
   }
   for(const action of Object.keys(DEFAULT_KEYS))document.querySelectorAll(`[data-key-action="${action}"]`).forEach(el=>el.textContent=displayKey(keyFor(action)));
@@ -193,7 +193,7 @@ function applySettings(){
   $('tipBtn').setAttribute('aria-label',`Flip tile (${displayKey(keyFor('flip'))})`);
   $('turnBtn').setAttribute('aria-label',`Switch travel axis (${displayKey(keyFor('axis'))})`);
   $('placeBtn').setAttribute('aria-label',`Drop tile (${displayKey(keyFor('drop'))})`);
-  $('hint').textContent=`Drag to orbit · Scroll to zoom · ${displayKey(keyFor('rotate'))} rotate · ${displayKey(keyFor('flip'))} flip · ${displayKey(keyFor('axis'))} axis · ${displayKey(keyFor('drop'))} drop`;
+  $('hint').textContent='Drag to orbit. Scroll to zoom.';
 }
 export function openSettings(){
   applySettings();sheet.hidden=false;$('settingsMessage').textContent='';
@@ -215,7 +215,7 @@ export function celebrate() {
   S.celebrateUntil = performance.now() + 450;
   meterEl.classList.add('full');
   Powers.notifyReady(); AudioFX.power();
-  toast('POWER READY', 'perfect');
+
   // the button pulses, glows and shakes (CSS .ready); this extra burst marks the moment it arrives
   powerBtn.classList.remove('arriving'); void powerBtn.offsetWidth; powerBtn.classList.add('arriving');
   setTimeout(() => powerBtn.classList.remove('arriving'), 1300);
@@ -355,7 +355,7 @@ export function initUI() {
   applySettings();
   $('gearBtn').addEventListener('click',()=>{if(S.phase!=='finishing')openSettings();});
   $('closeSheet').addEventListener('click',closeSettings);
-  $('saveSettingName').addEventListener('click',()=>{const name=$('settingName').value.trim().slice(0,28);if(!name){$('settingsMessage').textContent='Enter a name first.';return;}Store.profile('name',name);$('hubGreeting').textContent=`Welcome home, ${name}.`;$('settingsMessage').textContent='Name saved.';});
+  $('saveSettingName').addEventListener('click',()=>{const name=$('settingName').value.trim().slice(0,24);if(!name){$('settingsMessage').textContent='Enter a name first.';return;}Store.profile('name',name);$('hubGreeting').textContent=`Welcome home, ${name}.`;$('settingsMessage').textContent='Name saved.';});
   $('settingName').addEventListener('keydown',e=>{if(e.key==='Enter'){$('saveSettingName').click();e.preventDefault();}});
   $('settingSound').addEventListener('change',e=>{Store.data.settings.sound=e.target.checked;Store.save();AudioFX.muted=!e.target.checked;});
   $('settingCamera').addEventListener('input',e=>{Store.data.settings.cameraSensitivity=Number(e.target.value);Store.save();CFG.camera.sens=baseCameraSensitivity*Store.data.settings.cameraSensitivity;$('settingCameraValue').textContent=Store.data.settings.cameraSensitivity.toFixed(1)+'×';});

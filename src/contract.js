@@ -100,9 +100,9 @@ export const Contract = {
   update() {
     if (!this.active) return;
     const pct = Math.round(this.filled()/this.plan.cells.length*100), ready = this.ready();
-    $('contractDensity').textContent = `${pct}% FILLED`; $('contractProgress').style.width = `${pct}%`;
+    $('contractDensity').textContent = `${pct}% filled`; $('contractProgress').style.width = `${pct}%`;
     $('finishBuild').hidden = !ready || S.phase === 'finishing' || S.phase === 'over'; $('finishBuild').disabled = S.pending > 0;
-    $('contractObjective').textContent = ready ? 'Ready to finish · or stack for a higher grade' : `Fill ${Math.round(this.plan.goal*100)}% of the blueprint`;
+    $('contractObjective').textContent = ready ? 'You can finish now. Keep stacking to improve your grade.' : `Fill ${Math.round(this.plan.goal*100)}% of the blueprint`;
   },
   // True when no tile can add density any more: every unfilled blueprint cell has a placed cube above it in its column
   // (a hole under an overhang). A full power meter keeps the game going, since Add 1×1 Block can still reach those holes.
@@ -146,7 +146,7 @@ export const Contract = {
     if (!complete) { this.showResults(); return; }
     this.building = makeBuilding(cells, this.plan, {grade,animated:!reducedMotion()}); scene.add(this.building.group);
     this.revealTime = 0;this.verdictPlayed=false; S.phase = 'finishing'; document.body.classList.add('building-reveal');
-    $('buildReveal').hidden = false; $('buildReveal').textContent = 'A NEW LIGHT IN ASTERRA';
+    $('buildReveal').hidden = false; $('buildReveal').textContent = this.plan.short+' complete';
     AudioFX.power(); this.building.reveal(0);this.building.verdict(0);if(reducedMotion()){this.building.reveal(1);this.building.verdict(1);S.pieces.forEach(p=>p.root.visible=false);this.showResults();}
   },
   tick(dt) {
@@ -175,16 +175,16 @@ export const Contract = {
     }
     $('buildReveal').hidden = true; $('end').hidden = false;
     document.body.classList.remove('building-reveal'); document.body.classList.add('contract-results');
-    $('endTitle').textContent = r.complete ? this.plan.name : 'LET’S TRY THAT AGAIN';
-    $('endSub').textContent = r.complete ? r.why === 'blocked' ? 'No tile can fit the last gaps, so the building is finished. Drag to admire it.' : 'A place for Asterra to call home. Drag to admire your building.' : `${r.why === 'strikes' ? 'Three missed placements.' : r.why === 'blocked' ? 'No tile can reach the last gaps.' : 'All tiles used.'} Fill the blueprint to finish this contract.`;
-    if(r.complete&&this.index==='daily')$('endSub').textContent='Daily complete · Best grade today: '+Store.data.daily.bestGrade;
-    if(r.complete&&r.rebuild)$('endSub').textContent=(r.payout>0?`Improved from ${r.oldGrade} to ${r.grade}. Only the reward difference is paid.`:`Your grade ${Store.data.completed[this.index].grade} building is kept. No additional reward this time.`);
-    const run = this.run, total = run.quick + run.penalty + (r.complete ? (r.payout??r.reward) : 0), sg = n => (n > 0 ? '+ ' : n < 0 ? '\u2212 ' : '') + Math.abs(n).toLocaleString() + ' ◈';
+    $('endTitle').textContent = r.complete ? this.plan.name : 'Contract incomplete';
+    $('endSub').textContent = r.complete ? r.why === 'blocked' ? 'No more blocks can reach the remaining gaps. Contract complete.' : 'Building complete. Drag to rotate the view.' : `${r.why === 'strikes' ? 'Three missed placements.' : r.why === 'blocked' ? 'No block can reach the remaining gaps.' : 'No blocks left.'} Reach the fill target to complete this contract.`;
+    if(r.complete&&this.index==='daily')$('endSub').textContent='Your daily house is ready. Return to the city to choose its plot.';
+    if(r.complete&&r.rebuild)$('endSub').textContent=(r.payout>0?`Improved from ${r.oldGrade} to ${r.grade}. Only the reward difference is paid.`:`Your best grade is still ${Store.data.completed[this.index].grade}. No extra completion reward earned.`);
+    const run = this.run, total = run.quick + run.penalty + (r.complete ? (r.payout??r.reward) : 0), sg = n => (n > 0 ? '+ ' : n < 0 ? '\u2212 ' : '') + Math.abs(n).toLocaleString() + ' coins';
     r.breakdown = { quick: run.quick, density: r.complete ? (r.payout??r.reward) : 0, penalty: run.penalty, total };
-    const breakdown = `<dl class="earn-breakdown"><div><dt>Quick placements</dt><dd class="gain">${sg(run.quick)}</dd></div><div><dt>Density reward${r.complete ? ` · grade ${r.grade}` : ''}</dt><dd class="gain">${sg(r.complete ? (r.payout??r.reward) : 0)}</dd></div><div><dt>Penalties</dt><dd class="${run.penalty ? 'loss' : ''}">${sg(run.penalty)}</dd></div><div class="total"><dt>Total earned</dt><dd>${sg(total)}</dd></div></dl>`;
-    $('endGrid').innerHTML = r.complete ? `<div class="density-grade"><span>DENSITY GRADE</span><b>${r.grade}</b><p class="grade-line">${GRADE_LINES[r.grade]}</p></div><div class="coin-reward"><span>DENSITY REWARD</span><b>+ ${(r.payout??r.reward).toLocaleString()} <small>◈</small></b></div>${breakdown}` : `<div><span>BLUEPRINT FILLED</span><b>${Math.round(this.filled()/this.plan.cells.length*100)}%</b></div><div><span>YOUR TARGET</span><b>${Math.round(this.plan.goal*100)}%</b></div>${breakdown}`;
-    $('nextContract').hidden = !r.complete; $('nextContract').textContent = 'CONTINUE →';
+    const breakdown = `<dl class="earn-breakdown"><div><dt>Quick placements</dt><dd class="gain">${sg(run.quick)}</dd></div><div><dt>Completion reward</dt><dd class="gain">${sg(r.complete ? (r.payout??r.reward) : 0)}</dd></div><div><dt>Penalties</dt><dd class="${run.penalty ? 'loss' : ''}">${sg(run.penalty)}</dd></div><div class="total"><dt>Total earned</dt><dd>${sg(total)}</dd></div></dl>`;
+    $('endGrid').innerHTML = r.complete ? `<div class="density-grade"><span>Grade</span><b>${r.grade}</b><p class="grade-line">${GRADE_LINES[r.grade]}</p></div>${breakdown}` : `<div><span>Blueprint filled</span><b>${Math.round(this.filled()/this.plan.cells.length*100)}%</b></div><div><span>Target</span><b>${Math.round(this.plan.goal*100)}%</b></div>${breakdown}`;
+    $('nextContract').hidden = !r.complete; $('nextContract').textContent = 'Return to city';
     $('endHome').hidden = r.complete;
-    $('againBtn').hidden=r.complete; $('againBtn').textContent='TRY AGAIN'; this.update();
+    $('againBtn').hidden=r.complete; $('againBtn').textContent='Try again'; this.update();
   },
 };

@@ -5,7 +5,7 @@ test('fresh story to tutorial, contract, persistent city and meaningful purchase
  await page.goto('/');await expect(page.locator('#opening')).toBeVisible();await page.locator('#contractorName').fill('Mia');await page.locator('#contractorForm button').click();
  for(let i=1;i<=8;i++)await page.locator('#openingNext').click();
  await expect(page.locator('#tutorialOverview')).toBeVisible();await page.locator('#tutorialStart').click();
- const tutorial=await page.evaluate(finishTutorial);expect(tutorial).toMatchObject({wrongDropBlocked:true,aligned:true,mode:'complete'});expect(tutorial.hint).toContain('FLIP');
+ const tutorial=await page.evaluate(finishTutorial);expect(tutorial).toMatchObject({wrongDropBlocked:true,aligned:true,mode:'complete'});expect(tutorial.hint).toContain('Flip');
  await page.locator('#tutorialContinue').click();await expect(page.locator('#cityHub')).toBeVisible();await expect(page.locator('#hubLoading')).toBeHidden();await expect(page.locator('#hubGreeting')).toContainText('Mia');
  expect(await page.locator('[data-tool="cottage"]').count()).toBe(0);
  await buy(page,'land',-3,0);await expect(page.locator('#hubMoney')).toHaveText('700');
@@ -20,7 +20,7 @@ test('fresh story to tutorial, contract, persistent city and meaningful purchase
  await page.screenshot({path:'test-results/stacking-complete.png'});await page.locator('#nextContract').click();await expect(page.locator('#hubLoading')).toBeHidden();
  let saved=await page.evaluate(()=>ASTERRA.save);expect(saved.completed[0].site).toEqual([0,1]);expect(saved.city.tiles['0,1'].cells).toEqual(result.result.cells);expect(saved.coins).toBe(result.balance);
  const keys=await page.evaluate(()=>ASTERRA.renderedBuildings);expect(keys['built-0'].sort()).toEqual(result.result.cells.map(c=>c.join(',')).sort());
- await page.locator('#hub-contracts').click();await page.locator('#hubContractList button').nth(0).click();await expect(page.locator('#hubChooseSite')).toBeHidden();await expect(page.locator('#hubCompletedInfo')).toContainText('Rewards already collected');
+ await page.locator('#hub-contracts').click();await page.locator('#hubContractList button').nth(0).click();await expect(page.locator('#hubChooseSite')).toBeHidden();await expect(page.locator('#hubCompletedInfo')).toContainText('Completion reward collected');
  await page.reload();await expect(page.locator('#hubLoading')).toBeHidden();expect((await page.evaluate(()=>ASTERRA.save)).completed[0].site).toEqual([0,1]);
  // Bridge uses the initial pond and an EMPTY eastern bank, without opposite stone paths.
  saved=await page.evaluate(()=>ASTERRA.save);expect(saved.city.tiles['1,0'].kind).toBe(null);
@@ -54,7 +54,7 @@ test('Lantern House unlocks a daily stage with its own saved reward',async({page
  await page.locator('#nextContract').click();
  await expect(page.locator('#overviewDaily #dailyStart')).toBeInViewport();
  await page.locator('#hub-contracts').click();
- await expect(page.locator('#dailyDetails')).toContainText('Unplayed');
+ await expect(page.locator('#dailyDetails')).toContainText('haven’t played today');
  await page.setViewportSize({width:390,height:844});
  await expect(page.locator('#contractsDaily #dailyStart')).toBeInViewport();
  await page.locator('#hub-overview').click();
@@ -70,4 +70,12 @@ test('Lantern House unlocks a daily stage with its own saved reward',async({page
  expect(after.coins).toBe(before.coins+result.reward);
  expect(after.completed).toEqual(before.completed);
  expect(after.city.tiles).toEqual(before.city.tiles);
+ await expect(page.locator('#dailyStart')).toBeDisabled();
+ await page.setViewportSize({width:1280,height:720});
+ await page.locator('#pendingHouses button').click();
+ const target=Object.values(after.city.tiles).find(t=>!t.kind && t.reserved==null);
+ await plot(page,target.q,target.r);
+ await page.locator('#hubConfirm').click();
+ expect(await page.evaluate(()=>ASTERRA.save.dailyHouses['2026-12-08'].site)).toEqual([target.q,target.r]);
+ await expect(page.locator('#pendingHouses button')).toHaveCount(0);
 });

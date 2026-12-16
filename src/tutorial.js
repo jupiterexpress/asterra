@@ -27,11 +27,11 @@ for (const [x, , z] of target) {
 marker.visible = false; scene.add(marker);
 
 const hints = [
-  ['Look at the tile’s height compared with the flat target.', 'Try FLIP (F) to lay the tile flat.'],
-  ['The tile is flat, but its long side points another way.', 'Try ROTATE (R) to turn its footprint.'],
-  ['The tile needs to travel along the target’s row.', 'Use AXIS (X) near the center of the plate.'],
+  ['Look at the tile’s height compared with the flat target.', 'Press Flip (F) to lay the block flat.'],
+  ['The tile is flat, but its long side points another way.', 'Press Rotate (R) to match the highlighted squares.'],
+  ['The tile needs to travel along the target’s row.', 'Press Change direction (X) near the center of the base.'],
   ['Watch for the tile to pass over the glowing squares.', 'Wait until the tile covers the glowing squares.'],
-  ['The tile is lined up with the target.', 'Press DROP (Space) now.'],
+  ['The tile is lined up with the target.', 'Press Drop (Space) now.'],
 ];
 const keyedHint=text=>text.replace('(F)',`(${displayKey(Store.data.settings.keys.flip)})`).replace('(R)',`(${displayKey(Store.data.settings.keys.rotate)})`).replace('(X)',`(${displayKey(Store.data.settings.keys.axis)})`).replace('(Space)',`(${displayKey(Store.data.settings.keys.drop)})`);
 
@@ -68,7 +68,7 @@ export const Tutorial = {
     $('tutorialDone').hidden = true;
     $('controls').hidden = false;
     $('tutorialHint').hidden = true;
-    $('tutorialStatus').textContent = 'Match the glowing footprint. DROP when it lines up.';
+    $('tutorialStatus').textContent = 'Press Drop when the block covers the highlighted squares.';
     this.api.update?.();
   },
   clear() {
@@ -104,7 +104,7 @@ export const Tutorial = {
   canDrop(p) {
     if (this.mode !== 'challenge') return true;
     if (this.matches(p)) return true;
-    $('tutorialStatus').textContent = 'The tile must cover every glowing square first.';
+    $('tutorialStatus').textContent = 'Cover every highlighted square before dropping the block.';
     this.idle = Math.max(this.idle, 5);
     return false;
   },
@@ -115,7 +115,7 @@ export const Tutorial = {
       if (stage > this.stage && stage < 4) this.idle = 0;
       this.stage = stage;
       $('tutorialHint').hidden = true;
-      $('tutorialStatus').textContent = stage === 4 ? keyedHint('That fits! Press DROP (Space).') : 'Match the glowing footprint. DROP when it lines up.';
+      $('tutorialStatus').textContent = stage === 4 ? keyedHint('It fits. Press Drop (Space).') : 'Press Drop when the block covers the highlighted squares.';
     }
     this.idle += dt;
     const level = this.idle >= 13 ? 1 : this.idle >= 6 ? 0 : -1;
